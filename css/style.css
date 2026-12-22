@@ -1,0 +1,56 @@
+:root{--bg:#0b0b10;--card:#15151c;--line:#26262f;--yellow:#ffc20e;--text:#fff;--muted:#9a9aa8}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.app{max-width:480px;margin:0 auto;padding:env(safe-area-inset-top) 16px 40px}
+
+/* Cabeçalho */
+.header{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:44px;height:44px;object-fit:contain}
+.brand h1{font-size:20px;line-height:1.1}
+.brand small{color:var(--yellow);font-size:10px;letter-spacing:.14em;font-weight:700}
+.cart-btn{position:relative;width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
+.badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--yellow);color:#000;font-size:12px;font-weight:800;display:grid;place-items:center}
+
+/* Busca */
+.search{display:flex;align-items:center;gap:10px;padding:0 14px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--muted)}
+.search input{flex:1;background:none;border:0;outline:0;color:var(--text);font-size:15px}
+
+/* Carrossel */
+.carousel{position:relative;margin-top:16px;border-radius:20px;overflow:hidden;border:1px solid #3a2a63}
+.slides{display:flex;transition:transform .5s ease}
+.slide{min-width:100%;min-height:210px;padding:20px 20px 36px;display:flex;flex-direction:column;justify-content:center;gap:8px;
+  background:linear-gradient(90deg,rgba(0,0,0,.85) 40%,transparent),var(--img,none),var(--bg)}
+.slide small{color:var(--yellow);font-size:11px;font-weight:700;letter-spacing:.1em}
+.slide h2{font-size:34px;line-height:1;max-width:60%}
+.slide p{color:#d8d8e0;font-size:13px;max-width:58%}
+.price{align-self:flex-start;margin-top:6px;background:var(--yellow);color:#000;font-weight:800;padding:10px 16px;border-radius:12px}
+.arrow{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.55);font-size:22px;line-height:1;display:grid;place-items:center}
+.prev{left:8px}.next{right:8px}
+.dots{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:6px}
+.dots i{width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.4);cursor:pointer;transition:.3s}
+.dots i.on{width:20px;background:var(--yellow)}
+
+/* Categorias (sticky) */
+.cats{position:sticky;top:0;z-index:10;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
+  margin:16px -16px 0;padding:10px 16px;background:rgba(11,11,16,.92);backdrop-filter:blur(8px)}
+.cats::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:14px;font-weight:600}
+.chip.on{background:var(--yellow);border-color:var(--yellow);color:#000}
+
+/* Produtos */
+.section{padding-top:18px;scroll-margin-top:64px}
+.section h2{font-size:13px;color:var(--yellow);letter-spacing:.12em;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 8px 12px}
+.thumb{height:110px;border-radius:12px;background:#241a3d center/cover;display:grid;place-items:center;font-size:42px;margin-bottom:8px}
+.card h3{font-size:15px}
+.card p{color:var(--muted);font-size:12px;margin:2px 0 10px;min-height:30px}
+.row{display:flex;align-items:center;justify-content:space-between}
+.row b{color:var(--yellow);font-size:15px}
+.add{width:32px;height:32px;border-radius:9px;background:var(--yellow);color:#000;font-size:20px;font-weight:800}
+.empty{color:var(--muted);text-align:center;padding:40px 0}
+:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.slides{transition:none}}
