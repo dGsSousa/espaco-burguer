@@ -2,8 +2,8 @@
 // Preencha com os dados de Project Settings > API Keys. Use a chave "Publishable" (sb_publishable_...)
 // ou, em projetos antigos, a "anon". Ambas são públicas por design.
 // NUNCA coloque aqui a chave "Secret" (sb_secret_...) nem a "service_role".
-const SUPABASE_URL = "https://rbtkhrmjvbampjdwbpsg.supabase.co";       // ex.: https://abcdxyz.supabase.co
-const SUPABASE_ANON_KEY = "sb_publishable_tZT-DTT_qU_VkUgoyxhaFg_ilST0_z2";  // chave Publishable (ou anon)
+const SUPABASE_URL = "";       // ex.: https://abcdxyz.supabase.co
+const SUPABASE_ANON_KEY = "";  // chave Publishable (ou anon)
 
 const backendOn = () => Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 

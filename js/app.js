@@ -104,7 +104,14 @@ function applyMenu(m) {
   rebuildItems();
   $("#closed").hidden = STORE.isOpen !== false;
 }
-function renderAll() { renderCarousel(); play(); renderCats(); renderMenu($("#search").value); updateBadge(); }
+// Bolinha do cabeçalho: verde = aberto, vermelha = fechado (vem de store_settings.is_open)
+function renderStatus() {
+  const open = STORE.isOpen !== false, el = $("#openStatus");
+  el.hidden = false;
+  el.classList.toggle("off", !open);
+  el.querySelector("span").textContent = open ? "Aberto" : "Fechado";
+}
+function renderAll() { renderStatus(); renderCarousel(); play(); renderCats(); renderMenu($("#search").value); updateBadge(); }
 
 // Busca o cardápio no banco; devolve true se algo mudou desde a última vez
 async function syncMenu() {

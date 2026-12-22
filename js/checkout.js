@@ -161,6 +161,11 @@ async function confirmOrder() {
     try { sentOrder = await createOrder(buildPayload()); }
     catch (e) { $("#err").textContent = e.message; btn.disabled = false; btn.textContent = "Confirmar pedido"; return; }
   }
+  if (sentOrder) { // pedido gravado no banco: limpa a sacola e vai direto para o acompanhamento
+    clearCart();
+    try { localStorage.setItem("lastOrder", sentOrder.token); } catch (e) {}
+    return showTracking(sentOrder.token);
+  }
   showDone();
 }
 function showDone() {
