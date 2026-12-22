@@ -32,4 +32,4 @@ const NEIGHBORHOODS = [
 
 // Dados da loja. TROQUE lat/lng pelas coordenadas da sua loja (clique com o botão direito no Google Maps > copiar coordenadas)
 // whatsapp: só números, com 55 + DDD (ex.: 5500900000000)
-const STORE = { whatsapp: "5500900000000", lat: -3.8955831827793843, lng: -40.92673747880093, zoom: 15 };
+const STORE = { whatsapp: "5500900000000", lat: -14.235, lng: -51.925, zoom: 15 };

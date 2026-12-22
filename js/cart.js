@@ -16,13 +16,21 @@ const cartLines = () => Object.entries(cart).map(([id, qty]) => ({ item: ITEMS[i
 const subtotal = () => cartLines().reduce((s, l) => s + l.item.price * l.qty, 0);
 
 function updateBadge() {
-  const total = Object.values(cart).reduce((a, b) => a + b, 0);
-  const badge = document.querySelector("#cartBadge");
-  badge.textContent = total;
-  badge.hidden = total === 0;
+  const count = Object.values(cart).reduce((a, b) => a + b, 0);
+  $("#cartBar").hidden = count === 0;
+  $("#cbCount").textContent = count;
+  $("#cbTotal").textContent = brl(subtotal());
+}
+// Feedback ao adicionar: a barra "pulsa" e aparece um aviso rápido
+function feedback() {
+  const bar = $("#cartBar"), toast = $("#toast");
+  bar.classList.remove("bump"); void bar.offsetWidth; bar.classList.add("bump");
+  toast.classList.add("show");
+  clearTimeout(feedback.t);
+  feedback.t = setTimeout(() => toast.classList.remove("show"), 1300);
 }
 // Botões "+" dos cards e botão de preço do carrossel
 document.addEventListener("click", e => {
   const btn = e.target.closest(".add[data-id], .price[data-id]");
-  if (btn) addToCart(btn.dataset.id);
+  if (btn) { addToCart(btn.dataset.id); feedback(); }
 });

@@ -21,14 +21,12 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 /* Carrossel */
 .carousel{position:relative;margin-top:16px;border-radius:20px;overflow:hidden;border:1px solid #3a2a63}
 .slides{display:flex;transition:transform .5s ease}
-.slide{min-width:100%;min-height:210px;padding:20px 20px 36px;display:flex;flex-direction:column;justify-content:center;gap:8px;
+.slide{min-width:100%;min-height:210px;padding:20px 44px 36px;display:flex;flex-direction:column;justify-content:center;gap:8px;
   background:linear-gradient(90deg,rgba(0,0,0,.85) 40%,transparent),var(--img,none),var(--bg)}
 .slide small{color:var(--yellow);font-size:11px;font-weight:700;letter-spacing:.1em}
 .slide h2{font-size:34px;line-height:1;max-width:60%}
 .slide p{color:#d8d8e0;font-size:13px;max-width:58%}
 .price{align-self:flex-start;margin-top:6px;background:var(--yellow);color:#000;font-weight:800;padding:10px 16px;border-radius:12px}
-.arrow{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.55);font-size:22px;line-height:1;display:grid;place-items:center}
-.prev{left:8px}.next{right:8px}
 .dots{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:6px}
 .dots i{width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.4);cursor:pointer;transition:.3s}
 .dots i.on{width:20px;background:var(--yellow)}
@@ -56,10 +54,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.slides{transition:none}}
 
 /* ---------- Painel: sacola e checkout ---------- */
-.overlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:flex;justify-content:center;align-items:flex-end}
-.overlay[hidden],.mapview[hidden],.icon-btn[hidden]{display:none}
-.panel{position:relative;width:100%;max-width:480px;height:92dvh;display:flex;flex-direction:column;background:#101016;border:1px solid var(--line);border-radius:22px 22px 0 0;animation:up .25s ease}
-@keyframes up{from{transform:translateY(40px);opacity:0}}
+.mapview[hidden],.icon-btn[hidden]{display:none}
 .sheet-head{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
 .sheet-head h2{flex:1;font-size:18px}
 .icon-btn{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:18px}
@@ -82,7 +77,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .qty button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--yellow);font-size:16px}
 .sheet-body h3{font-size:13px;color:var(--yellow);letter-spacing:.1em;margin-top:6px}
 .sheet-body label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);flex:1}
-input:not([type=radio]):not([type=checkbox]),select{height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:16px;width:100%}
+.sheet-body input:not([type=radio]):not([type=checkbox]),.sheet-body select{height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:16px;width:100%}
 .row2{display:flex;gap:10px;align-items:flex-end}
 .row2.num label:first-child{flex:0 0 110px}
 .pin{width:48px;height:48px;flex:none;border-radius:12px;background:var(--yellow);color:#000;display:grid;place-items:center}
@@ -102,3 +97,39 @@ input:not([type=radio]):not([type=checkbox]),select{height:48px;padding:0 14px;b
 .mapview{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:#101016;border-radius:inherit;overflow:hidden}
 #map{flex:1;min-height:0}
 .mapview .hint{padding:10px 16px}
+
+/* ---------- Refino visual (rodada 2) ---------- */
+.app{padding-bottom:110px}
+.header{padding:16px 0 14px}
+.carousel{margin-top:14px}
+.cats{margin-top:14px}
+.search:focus-within{border-color:var(--yellow)}
+.search input{font-size:16px}
+.section{padding-top:22px;scroll-margin-top:60px}
+.section:last-child{min-height:calc(100dvh - 60px)} /* deixa a última categoria alcançar o topo (scroll spy) */
+.section h2{margin-bottom:14px}
+.grid{gap:14px}
+.card h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arrow{position:absolute;top:0;bottom:0;width:36px;padding:0;display:grid;place-items:center;color:rgba(255,255,255,.7)}
+.arrow:hover{color:#fff}
+.prev{left:0}.next{right:0}
+
+/* Barra flutuante da sacola */
+.cartbar{position:fixed;z-index:40;left:16px;right:16px;max-width:448px;margin:0 auto;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:var(--yellow);color:#000;font-weight:800;font-size:16px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.cartbar[hidden]{display:none}
+.cb-count{min-width:28px;height:28px;padding:0 8px;border-radius:14px;background:#000;color:var(--yellow);display:grid;place-items:center;font-size:14px}
+.cb-label{flex:1;text-align:left}
+.cartbar.bump{animation:bump .35s ease}
+@keyframes bump{40%{transform:scale(1.05)}}
+.toast{position:fixed;z-index:41;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:#fff;color:#000;font-weight:700;font-size:14px;padding:9px 16px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* Painel com transição de abrir/fechar */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:flex;justify-content:center;align-items:flex-end;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s .3s}
+.overlay.open{opacity:1;visibility:visible;transition:opacity .25s ease}
+.panel{position:relative;width:100%;max-width:480px;height:92dvh;display:flex;flex-direction:column;background:#101016;border:1px solid var(--line);border-radius:22px 22px 0 0;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.overlay.open .panel{transform:none}
+.sheet-body{gap:14px}
+.sheet-body>*{flex-shrink:0}
+.sheet-body h3{margin-top:8px}
+@media (prefers-reduced-motion:reduce){.overlay,.panel,.toast{transition:none}.cartbar.bump{animation:none}}

@@ -14,13 +14,17 @@ function maskPhone(v) {
   return d.length > 2 ? d.replace(/(\d{2})(\d*)/, "($1) $2") : d;
 }
 
+// Máscara de moeda (R$): os dígitos digitados viram centavos
+const maskMoney = v => { const d = v.replace(/\D/g, "").slice(0, 7); return d ? brl(+d / 100) : ""; };
+const moneyToNumber = s => (+String(s).replace(/\D/g, "")) / 100;
+
 /* ---- Abrir / fechar ---- */
-function openSheet() { sheet.hidden = false; document.body.style.overflow = "hidden"; showBag(); }
-function closeSheet() { sheet.hidden = true; $("#mapView").hidden = true; document.body.style.overflow = ""; }
-$("#cartBtn").onclick = openSheet;
+function openSheet() { sheet.classList.add("open"); document.body.style.overflow = "hidden"; showBag(); sBody.scrollTop = 0; }
+function closeSheet() { sheet.classList.remove("open"); $("#mapView").hidden = true; document.body.style.overflow = ""; }
+$("#cartBar").onclick = openSheet;
 $("#sheetClose").onclick = closeSheet;
-sBack.onclick = showBag;
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
+sBack.onclick = () => { showBag(); sBody.scrollTop = 0; };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && sheet.classList.contains("open")) closeSheet(); });
 sheet.addEventListener("click", e => {
   const t = e.target, q = t.closest("[data-q]");
   if (t === sheet || t.closest("[data-close]")) return closeSheet();
@@ -76,10 +80,11 @@ function showCheckout() {
   Object.entries(FIELDS).forEach(([id, k]) => ($("#" + id).value = order[k]));
   if (order.pay) sBody.querySelector(`[name=pay][value=${order.pay}]`).checked = true;
   renderPayExtra(); setMapInfo(); renderTotals();
+  sBody.scrollTop = 0; // a etapa 2 sempre começa em "Nome completo"
 }
 function renderPayExtra() {
   $("#payExtra").innerHTML = {
-    cash: `<label>Troco para quanto?<input id="f-change" inputmode="decimal" placeholder="Ex.: 100"></label>
+    cash: `<label>Troco para quanto?<input id="f-change" inputmode="decimal" placeholder="R$ 0,00"></label>
            <label class="check"><input type="checkbox" id="f-noChange"> Não preciso de troco</label>`,
     card: `<div class="seg">${["Crédito", "Débito"].map(t => `<label><input type="radio" name="card" value="${t}" ${order.cardType === t ? "checked" : ""}><span>${t}</span></label>`).join("")}</div>
            <p class="hint">O entregador leva a maquininha.</p>`,
@@ -99,16 +104,17 @@ function renderTotals() {
 sBody.addEventListener("input", e => {
   const t = e.target;
   if (t.id === "f-phone") t.value = maskPhone(t.value);
+  if (t.id === "f-number") t.value = t.value.replace(/[^\dA-Za-z]/g, "").toUpperCase().slice(0, 6);
   if (FIELDS[t.id]) order[FIELDS[t.id]] = t.value;
   if (t.id === "f-bairro") renderTotals();
-  if (t.id === "f-change") order.change = t.value;
+  if (t.id === "f-change") { t.value = maskMoney(t.value); order.change = t.value; }
   if (t.id === "f-noChange") { order.noChange = t.checked; if (t.checked) order.change = ""; renderPayExtra(); }
   if (t.name === "pay") { order.pay = t.value; renderPayExtra(); }
   if (t.name === "card") order.cardType = t.value;
 });
 
 function validate() {
-  const change = parseFloat(String(order.change).replace(",", "."));
+  const change = moneyToNumber(order.change);
   if (order.name.trim().split(/\s+/).length < 2) return ["f-name", "Informe nome e sobrenome."];
   if (order.phone.replace(/\D/g, "").length < 10) return ["f-phone", "Informe um WhatsApp válido, com DDD."];
   if (!order.bairro) return ["f-bairro", "Selecione o bairro."];
@@ -119,7 +125,7 @@ function validate() {
   return null;
 }
 function buildSummary() {
-  const pay = { pix: "Pix", cash: order.noChange ? "Dinheiro (sem troco)" : `Dinheiro (troco para ${brl(parseFloat(String(order.change).replace(",", ".")))})`, card: `Cartão de ${order.cardType} (maquininha na entrega)` }[order.pay];
+  const pay = { pix: "Pix", cash: order.noChange ? "Dinheiro (sem troco)" : `Dinheiro (troco para ${brl(moneyToNumber(order.change))})`, card: `Cartão de ${order.cardType} (maquininha na entrega)` }[order.pay];
   return [`*Novo pedido - Espaço Burguer*`, ...cartLines().map(l => `${l.qty}x ${l.item.name} - ${brl(l.item.price * l.qty)}`), ``,
     `Subtotal: ${brl(subtotal())}`, `Taxa de entrega (${order.bairro}): ${brl(feeOf())}`, `*Total: ${brl(totalOf())}*`, ``,
     `*Cliente:* ${order.name} - ${order.phone}`,
@@ -137,7 +143,7 @@ function confirmOrder() {
   showDone();
 }
 function showDone() {
-  sTitle.textContent = "Pedido confirmado"; sBack.hidden = true;
+  sTitle.textContent = "Pedido confirmado"; sBack.hidden = true; sBody.scrollTop = 0;
   const summary = buildSummary();
   sBody.innerHTML = `<p class="hint">Resumo do pedido</p><pre class="summary" id="sum"></pre>` + (order.pay === "pix"
     ? `<div class="pix"><b>Pague com Pix</b><code>${PIX_DEMO}</code><button class="ghost" id="copyPix">Copiar código</button>

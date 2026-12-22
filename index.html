@@ -17,10 +17,6 @@
         <img class="logo" src="img/logo.png" alt="" onerror="this.remove()">
         <div><h1>Espaço Burguer</h1><small>DELIVERY ESPACIAL</small></div>
       </div>
-      <button class="cart-btn" id="cartBtn" aria-label="Ver carrinho">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 7H6"/></svg>
-        <span class="badge" id="cartBadge" hidden>0</span>
-      </button>
     </header>
 
     <label class="search">
@@ -30,8 +26,8 @@
 
     <section class="carousel" id="carousel" aria-label="Combos em destaque">
       <div class="slides" id="slides"></div>
-      <button class="arrow prev" id="prev" aria-label="Combo anterior">‹</button>
-      <button class="arrow next" id="next" aria-label="Próximo combo">›</button>
+      <button class="arrow prev" id="prev" aria-label="Combo anterior"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button class="arrow next" id="next" aria-label="Próximo combo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
       <div class="dots" id="dots"></div>
     </section>
 
@@ -39,7 +35,12 @@
     <main id="menu"></main>
   </div>
 
-  <div class="overlay" id="sheet" hidden>
+  <button class="cartbar" id="cartBar" hidden aria-label="Ver sacola">
+    <span class="cb-count" id="cbCount">0</span><span class="cb-label">Ver sacola</span><b id="cbTotal">R$ 0,00</b>
+  </button>
+  <div class="toast" id="toast" role="status">Adicionado à sacola</div>
+
+  <div class="overlay" id="sheet">
     <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
       <div class="sheet-head">
         <button class="icon-btn" id="sheetBack" aria-label="Voltar" hidden>‹</button>

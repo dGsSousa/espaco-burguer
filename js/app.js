@@ -56,26 +56,38 @@ function renderCats() {
   const all = [{ id: "todas", name: "Todas" }, ...CATEGORIES];
   $("#cats").innerHTML = all.map(c => `<button class="chip" data-cat="${c.id}">${c.name}</button>`).join("");
 }
+let activeId = "", locked = false, lockTimer;
+function setActive(id) {
+  document.querySelectorAll(".chip").forEach(ch => {
+    const on = ch.dataset.cat === id;
+    ch.classList.toggle("on", on);
+    if (on && activeId !== id) { // centraliza o chip só dentro da barra (não mexe na rolagem da página)
+      const bar = $("#cats");
+      bar.scrollTo({ left: ch.offsetLeft - (bar.clientWidth - ch.offsetWidth) / 2, behavior: "smooth" });
+    }
+  });
+  activeId = id;
+}
+// Trava o spy enquanto a rolagem suave do clique acontece; destrava 150ms depois que ela para
+function lockSpy() { locked = true; clearTimeout(lockTimer); lockTimer = setTimeout(() => { locked = false; spy(); }, 150); }
+
 $("#cats").onclick = e => {
-  const id = e.target.dataset.cat;
+  const id = e.target.closest("[data-cat]")?.dataset.cat;
   if (!id) return;
-  if (id === "todas") window.scrollTo({ top: $("#cats").offsetTop - 1, behavior: "smooth" });
+  setActive(id); lockSpy();
+  if (id === "todas") window.scrollTo({ top: 0, behavior: "smooth" });
   else document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 };
 
-// Scroll spy: a categoria ativa é a última seção cujo topo já passou da barra
+// Scroll spy: a categoria ativa é a última seção cujo topo já passou da linha logo abaixo da barra
 function spy() {
-  const limit = $("#cats").offsetHeight + 24;
+  if (locked) return;
+  const limit = $("#cats").offsetHeight + 40;
   let current = "todas";
   sections.forEach(s => { if (s.getBoundingClientRect().top <= limit) current = s.id; });
-  document.querySelectorAll(".chip").forEach(ch => {
-    const on = ch.dataset.cat === current;
-    ch.classList.toggle("on", on);
-    if (on && !ch.dataset.seen) ch.scrollIntoView({ inline: "center", block: "nearest" });
-    ch.dataset.seen = on ? "1" : "";
-  });
+  setActive(current);
 }
-window.addEventListener("scroll", spy, { passive: true });
+window.addEventListener("scroll", () => (locked ? lockSpy() : spy()), { passive: true });
 $("#search").oninput = e => renderMenu(e.target.value);
 
 /* ---------- Início ---------- */
