@@ -1,8 +1,14 @@
 // Estado do carrinho (itens, quantidades, subtotal e contador do cabeçalho)
-const ITEMS = Object.fromEntries([...COMBOS, ...PRODUCTS].map(i => [i.id, i]));
+const ITEMS = {};
+function rebuildItems() {
+  Object.keys(ITEMS).forEach(k => delete ITEMS[k]);
+  [...COMBOS, ...PRODUCTS].forEach(i => (ITEMS[i.id] = i));
+  // tira da sacola o que sumiu do cardápio ou ficou esgotado
+  Object.keys(cart).forEach(id => { if (!ITEMS[id] || ITEMS[id].available === false) delete cart[id]; });
+}
 let cart = {};
 try { cart = JSON.parse(localStorage.getItem("cart")) || {}; } catch (e) {}
-Object.keys(cart).forEach(id => { if (!ITEMS[id]) delete cart[id]; });
+rebuildItems();
 
 const saveCart = () => { try { localStorage.setItem("cart", JSON.stringify(cart)); } catch (e) {} };
 function changeQty(id, d) {

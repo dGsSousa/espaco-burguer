@@ -133,3 +133,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .sheet-body>*{flex-shrink:0}
 .sheet-body h3{margin-top:8px}
 @media (prefers-reduced-motion:reduce){.overlay,.panel,.toast{transition:none}.cartbar.bump{animation:none}}
+
+/* Cardápio vindo do banco */
+.carousel[hidden],.closed[hidden]{display:none}
+.closed{background:#3a1212;border:1px solid #7a2a2a;color:#ffb4b4;padding:10px 14px;border-radius:12px;font-size:14px;margin-bottom:12px}
+.card.soldout{opacity:.55}
+.sold{font-size:12px;font-weight:700;color:var(--muted)}

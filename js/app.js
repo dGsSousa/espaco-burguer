@@ -4,6 +4,8 @@ const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" 
 /* ---------- Carrossel ---------- */
 let idx = 0, timer;
 function renderCarousel() {
+  $("#carousel").hidden = !COMBOS.length;
+  if (!COMBOS.length) return;
   $("#slides").innerHTML = COMBOS.map(c => `
     <div class="slide" style="background-color:#000;--bg:${c.bg};${c.img ? `--img:url(${c.img});` : ""}background-image:linear-gradient(90deg,rgba(0,0,0,.85) 40%,transparent),${c.img ? `url(${c.img}),` : ""}${c.bg}">
       <small>● DESTAQUE</small><h2>${c.name}</h2><p>${c.desc}</p>
@@ -13,11 +15,12 @@ function renderCarousel() {
   go(0);
 }
 function go(i) {
+  if (!COMBOS.length) return;
   idx = (i + COMBOS.length) % COMBOS.length;
   $("#slides").style.transform = `translateX(-${idx * 100}%)`;
   document.querySelectorAll("#dots i").forEach((d, n) => d.classList.toggle("on", n === idx));
 }
-function play() { clearInterval(timer); timer = setInterval(() => go(idx + 1), 4000); }
+function play() { clearInterval(timer); if (COMBOS.length > 1) timer = setInterval(() => go(idx + 1), 4000); }
 function manual(i) { go(i); play(); }
 
 $("#prev").onclick = () => manual(idx - 1);
@@ -33,10 +36,10 @@ $("#carousel").addEventListener("touchend", e => {
 /* ---------- Categorias + cardápio ---------- */
 let sections = [];
 const card = p => `
-  <article class="card">
+  <article class="card${p.available === false ? " soldout" : ""}">
     <div class="thumb" ${p.img ? `style="background-image:url(${p.img})"` : ""}>${p.img ? "" : p.emoji || "🍔"}</div>
     <h3>${p.name}</h3><p>${p.desc}</p>
-    <div class="row"><b>${brl(p.price)}</b><button class="add" data-id="${p.id}" aria-label="Adicionar ${p.name}">+</button></div>
+    <div class="row"><b>${brl(p.price)}</b>${p.available === false ? `<span class="sold">Esgotado</span>` : `<button class="add" data-id="${p.id}" aria-label="Adicionar ${p.name}">+</button>`}</div>
   </article>`;
 
 function renderMenu(filter = "") {
@@ -91,6 +94,31 @@ window.addEventListener("scroll", () => (locked ? lockSpy() : spy()), { passive:
 $("#search").oninput = e => renderMenu(e.target.value);
 
 /* ---------- Início ---------- */
-renderCarousel(); play();
-renderCats(); renderMenu(); updateBadge();
+// Troca os dados de data.js (reserva) pelos que vieram do banco
+function applyMenu(m) {
+  CATEGORIES.splice(0, CATEGORIES.length, ...m.categories);
+  PRODUCTS.splice(0, PRODUCTS.length, ...m.products);
+  COMBOS.splice(0, COMBOS.length, ...m.combos);
+  NEIGHBORHOODS.splice(0, NEIGHBORHOODS.length, ...m.neighborhoods);
+  Object.entries(m.store).forEach(([k, v]) => { if (v != null) STORE[k] = v; });
+  rebuildItems();
+  $("#closed").hidden = STORE.isOpen !== false;
+}
+function renderAll() { renderCarousel(); play(); renderCats(); renderMenu($("#search").value); updateBadge(); }
+
+// Busca o cardápio no banco; devolve true se algo mudou desde a última vez
+async function syncMenu() {
+  const m = await loadMenu(), fresh = JSON.stringify(m);
+  if (fresh === localStorage.getItem("menu")) return false;
+  try { localStorage.setItem("menu", fresh); } catch (e) {}
+  applyMenu(m);
+  return true;
+}
+(async () => {
+  let hasCache = false;
+  try { const c = JSON.parse(localStorage.getItem("menu")); if (c) { applyMenu(c); hasCache = true; } } catch (e) {}
+  if (backendOn() && !hasCache) await syncMenu().catch(() => {}); // 1ª visita: espera o cardápio real
+  renderAll();                                                    // visitas seguintes: abre na hora com o cache
+  if (backendOn() && hasCache) syncMenu().then(changed => changed && renderAll()).catch(() => {});
+})();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");

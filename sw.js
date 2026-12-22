@@ -1,5 +1,5 @@
 // Service worker: tenta a rede primeiro (cardápio sempre atualizado) e usa o cache se estiver offline.
-const V = "espaco-burguer-v4";
+const V = "espaco-burguer-v5";
 const FILES = ["./", "index.html", "css/style.css", "js/data.js", "js/cart.js", "js/app.js", "js/checkout.js", "js/api.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));

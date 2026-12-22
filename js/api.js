@@ -2,8 +2,8 @@
 // Preencha com os dados de Project Settings > API Keys. Use a chave "Publishable" (sb_publishable_...)
 // ou, em projetos antigos, a "anon". Ambas são públicas por design.
 // NUNCA coloque aqui a chave "Secret" (sb_secret_...) nem a "service_role".
-const SUPABASE_URL = "https://rbtkhrmjvbampjdwbpsg.supabase.co";       // ex.: https://abcdxyz.supabase.co
-const SUPABASE_ANON_KEY = "sb_publishable_tZT-DTT_qU_VkUgoyxhaFg_ilST0_z2";  // chave Publishable (ou anon)
+const SUPABASE_URL = "";       // ex.: https://abcdxyz.supabase.co
+const SUPABASE_ANON_KEY = "";  // chave Publishable (ou anon)
 
 const backendOn = () => Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
@@ -26,3 +26,28 @@ async function rpc(name, args) {
 }
 const createOrder = payload => rpc("create_order", { payload });
 const getOrderStatus = token => rpc("get_order_status", { p_token: token });
+
+// ---------- Cardápio ----------
+async function rest(path) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: apiHeaders() });
+  if (!r.ok) throw new Error("Falha ao carregar o cardápio");
+  return r.json();
+}
+// Busca tudo em paralelo e converte para o formato que a tela já usa
+async function loadMenu() {
+  const [cats, prods, hoods, [settings]] = await Promise.all([
+    rest("categories?select=id,name&active=eq.true&order=position"),
+    rest("products?select=*&order=position"),
+    rest("neighborhoods?select=name,fee&active=eq.true&order=fee"),
+    rest("store_settings?select=*&id=eq.1")
+  ]);
+  const item = p => ({ id: p.id, cat: p.category_id, name: p.name, desc: p.description, price: Number(p.price),
+    img: p.image_url || "", emoji: p.emoji || "🍔", available: p.available, bg: p.featured_bg });
+  return {
+    categories: cats,
+    products: prods.filter(p => p.category_id).map(item),
+    combos: prods.filter(p => p.is_featured && p.available).map(item),
+    neighborhoods: hoods.map(n => ({ name: n.name, fee: Number(n.fee) })),
+    store: { whatsapp: settings?.whatsapp, lat: settings?.lat, lng: settings?.lng, isOpen: settings?.is_open !== false }
+  };
+}
