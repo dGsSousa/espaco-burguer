@@ -1,9 +1,10 @@
 // Painel único: Etapa 1 (sacola) -> Etapa 2 (dados, entrega e pagamento) -> confirmação
 const sheet = $("#sheet"), sBody = $("#sheetBody"), sFoot = $("#sheetFoot"), sTitle = $("#sheetTitle"), sBack = $("#sheetBack");
 const PIX_DEMO = "00020126580014br.gov.bcb.pix0136EXEMPLO-DE-CODIGO-PIX-SERA-GERADO-PELO-PROVEDOR5204000053039865802BR";
-const order = { name: "", phone: "", bairro: "", street: "", number: "", comp: "", coords: null, pay: "", cardType: "Crédito", change: "", noChange: false };
-try { const s = JSON.parse(localStorage.getItem("customer")); if (s) Object.assign(order, s); } catch (e) {}
+const order = { name: "", phone: "", bairro: "", street: "", number: "", comp: "", coords: null, remember: false, pay: "", cardType: "Crédito", change: "", noChange: false };
+try { const s = JSON.parse(localStorage.getItem("customer")); if (s) { Object.assign(order, s); order.remember = true; } } catch (e) {}
 
+let sentOrder = null;
 const feeOf = () => NEIGHBORHOODS.find(n => n.name === order.bairro)?.fee;
 const totalOf = () => subtotal() + (feeOf() || 0);
 const mapsLink = c => `https://www.google.com/maps?q=${c.lat},${c.lng}`;
@@ -70,6 +71,8 @@ function showCheckout() {
     </div>
     <small class="hint" id="mapInfo"></small>
     <div class="row2 num"><label>Número<input id="f-number" inputmode="numeric" placeholder="Nº"></label><label>Complemento (opcional)<input id="f-comp" placeholder="Apto, bloco etc."></label></div>
+    <label class="check"><input type="checkbox" id="f-remember"> Lembrar meus dados neste aparelho</label>
+    <small class="hint">Ficam salvos só neste celular, para o próximo pedido.</small>
     <h3>PAGAMENTO</h3>
     <div class="pays">
       <label class="pay"><input type="radio" name="pay" value="pix"><b>Pix</b><small>QR Code e copia e cola, confirmação automática</small></label>
@@ -79,6 +82,7 @@ function showCheckout() {
     <div id="payExtra"></div>`;
   Object.entries(FIELDS).forEach(([id, k]) => ($("#" + id).value = order[k]));
   if (order.pay) sBody.querySelector(`[name=pay][value=${order.pay}]`).checked = true;
+  $("#f-remember").checked = order.remember;
   renderPayExtra(); setMapInfo(); renderTotals();
   sBody.scrollTop = 0; // a etapa 2 sempre começa em "Nome completo"
 }
@@ -107,6 +111,7 @@ sBody.addEventListener("input", e => {
   if (t.id === "f-number") t.value = t.value.replace(/[^\dA-Za-z]/g, "").toUpperCase().slice(0, 6);
   if (FIELDS[t.id]) order[FIELDS[t.id]] = t.value;
   if (t.id === "f-bairro") renderTotals();
+  if (t.id === "f-remember") order.remember = t.checked;
   if (t.id === "f-change") { t.value = maskMoney(t.value); order.change = t.value; }
   if (t.id === "f-noChange") { order.noChange = t.checked; if (t.checked) order.change = ""; renderPayExtra(); }
   if (t.name === "pay") { order.pay = t.value; renderPayExtra(); }
@@ -132,14 +137,30 @@ function buildSummary() {
     `*Endereço:* ${order.street}, ${order.number}${order.comp ? " - " + order.comp : ""} - ${order.bairro}`,
     order.coords ? `*Local exato:* ${mapsLink(order.coords)}` : ``, `*Pagamento:* ${pay}`].filter(l => l !== undefined).join("\n");
 }
-function confirmOrder() {
+const buildPayload = () => ({
+  name: order.name.trim(), phone: order.phone.replace(/\D/g, ""), neighborhood: order.bairro, street: order.street.trim(),
+  number: order.number, complement: order.comp.trim(), lat: order.coords?.lat ?? null, lng: order.coords?.lng ?? null,
+  payment: order.pay, card_type: order.pay === "card" ? order.cardType : null,
+  change_for: order.pay === "cash" && !order.noChange ? moneyToNumber(order.change) : null,
+  items: cartLines().map(l => ({ id: l.item.id, qty: l.qty }))
+});
+async function confirmOrder() {
   const err = validate();
   if (err) {
     $("#err").textContent = err[1];
     if (err[0]) { $("#" + err[0]).focus(); $("#" + err[0]).scrollIntoView({ block: "center" }); }
     return;
   }
-  try { localStorage.setItem("customer", JSON.stringify({ ...order, pay: "", change: "", noChange: false })); } catch (e) {}
+  try {
+    if (order.remember) { const { remember, ...keep } = order; localStorage.setItem("customer", JSON.stringify({ ...keep, pay: "", change: "", noChange: false })); }
+    else localStorage.removeItem("customer"); // sem a caixinha marcada, nada fica guardado
+  } catch (e) {}
+  sentOrder = null;
+  if (backendOn()) {
+    const btn = $("#confirm"); btn.disabled = true; btn.textContent = "Enviando...";
+    try { sentOrder = await createOrder(buildPayload()); }
+    catch (e) { $("#err").textContent = e.message; btn.disabled = false; btn.textContent = "Confirmar pedido"; return; }
+  }
   showDone();
 }
 function showDone() {
@@ -149,9 +170,10 @@ function showDone() {
     ? `<div class="pix"><b>Pague com Pix</b><code>${PIX_DEMO}</code><button class="ghost" id="copyPix">Copiar código</button>
        <small>Código de exemplo: o real será gerado pelo provedor de Pix quando o backend estiver pronto.</small></div>` : "");
   $("#sum").textContent = summary.replace(/\*/g, "");
-  // Provisório: enquanto não há backend, o pedido segue para o WhatsApp da loja
-  sFoot.innerHTML = `<a class="cta" target="_blank" rel="noopener" href="https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(summary)}">Enviar pedido pelo WhatsApp</a>
-    <button class="ghost" id="finish">Voltar ao cardápio</button>`;
+  // Com o backend ligado o pedido já foi para a cozinha; sem ele, segue para o WhatsApp da loja
+  if (sentOrder) { sTitle.textContent = `Pedido nº ${sentOrder.number} recebido`; try { localStorage.setItem("lastOrder", sentOrder.token); } catch (e) {} }
+  sFoot.innerHTML = (sentOrder ? "" : `<a class="cta" target="_blank" rel="noopener" href="https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(summary)}">Enviar pedido pelo WhatsApp</a>`)
+    + `<button class="ghost" id="finish">Voltar ao cardápio</button>`;
 }
 
 /* ---- Mapa (Leaflet + OpenStreetMap, carregado só quando necessário) ---- */
