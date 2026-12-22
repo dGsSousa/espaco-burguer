@@ -39,7 +39,27 @@
     <main id="menu"></main>
   </div>
 
+  <div class="overlay" id="sheet" hidden>
+    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-head">
+        <button class="icon-btn" id="sheetBack" aria-label="Voltar" hidden>‹</button>
+        <h2 id="sheetTitle"></h2>
+        <button class="icon-btn" id="sheetClose" aria-label="Fechar">✕</button>
+      </div>
+      <div class="sheet-body" id="sheetBody"></div>
+      <div class="sheet-foot" id="sheetFoot"></div>
+      <div class="mapview" id="mapView" hidden>
+        <div class="sheet-head"><button class="icon-btn" id="mapBack" aria-label="Voltar">‹</button><h2>Marque o local da entrega</h2></div>
+        <div id="map"></div>
+        <p class="hint" id="mapMsg">Arraste o pin ou toque no mapa para marcar o ponto exato.</p>
+        <div class="sheet-foot"><button class="ghost" id="mapGps">Usar minha localização</button><button class="cta" id="mapOk">Confirmar local</button></div>
+      </div>
+    </div>
+  </div>
+
   <script src="js/data.js"></script>
+  <script src="js/cart.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/checkout.js"></script>
 </body>
 </html>

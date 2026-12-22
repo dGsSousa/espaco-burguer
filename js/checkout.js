@@ -1,0 +1,192 @@
+// Painel único: Etapa 1 (sacola) -> Etapa 2 (dados, entrega e pagamento) -> confirmação
+const sheet = $("#sheet"), sBody = $("#sheetBody"), sFoot = $("#sheetFoot"), sTitle = $("#sheetTitle"), sBack = $("#sheetBack");
+const PIX_DEMO = "00020126580014br.gov.bcb.pix0136EXEMPLO-DE-CODIGO-PIX-SERA-GERADO-PELO-PROVEDOR5204000053039865802BR";
+const order = { name: "", phone: "", bairro: "", street: "", number: "", comp: "", coords: null, pay: "", cardType: "Crédito", change: "", noChange: false };
+try { const s = JSON.parse(localStorage.getItem("customer")); if (s) Object.assign(order, s); } catch (e) {}
+
+const feeOf = () => NEIGHBORHOODS.find(n => n.name === order.bairro)?.fee;
+const totalOf = () => subtotal() + (feeOf() || 0);
+const mapsLink = c => `https://www.google.com/maps?q=${c.lat},${c.lng}`;
+function maskPhone(v) {
+  const d = v.replace(/\D/g, "").slice(0, 11);
+  if (d.length > 10) return d.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3");
+  if (d.length > 6) return d.replace(/(\d{2})(\d{4})(\d{0,4})/, "($1) $2-$3");
+  return d.length > 2 ? d.replace(/(\d{2})(\d*)/, "($1) $2") : d;
+}
+
+/* ---- Abrir / fechar ---- */
+function openSheet() { sheet.hidden = false; document.body.style.overflow = "hidden"; showBag(); }
+function closeSheet() { sheet.hidden = true; $("#mapView").hidden = true; document.body.style.overflow = ""; }
+$("#cartBtn").onclick = openSheet;
+$("#sheetClose").onclick = closeSheet;
+sBack.onclick = showBag;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
+sheet.addEventListener("click", e => {
+  const t = e.target, q = t.closest("[data-q]");
+  if (t === sheet || t.closest("[data-close]")) return closeSheet();
+  if (q) { changeQty(q.dataset.id, +q.dataset.q); return showBag(); }
+  if (t.closest("#goCheckout")) showCheckout();
+  if (t.closest("#mapBtn")) openMap();
+  if (t.closest("#confirm")) confirmOrder();
+  if (t.closest("#copyPix")) navigator.clipboard?.writeText(PIX_DEMO).then(() => ($("#copyPix").textContent = "Código copiado!"));
+  if (t.closest("#finish")) { clearCart(); closeSheet(); }
+});
+
+/* ---- Etapa 1: sacola ---- */
+function showBag() {
+  sTitle.textContent = "Sua sacola"; sBack.hidden = true;
+  const lines = cartLines();
+  sBody.innerHTML = lines.length
+    ? `<p class="hint">Revise os itens antes de continuar.</p>` + lines.map(({ item: i, qty }) => `
+      <div class="line">
+        <div class="lthumb" ${i.img ? `style="background-image:url(${i.img})"` : ""}>${i.img ? "" : i.emoji || "🍔"}</div>
+        <div class="linfo"><b>${i.name}</b><small>${brl(i.price)} cada</small>
+          <div class="qty"><button data-q="-1" data-id="${i.id}" aria-label="Diminuir">−</button><span>${qty}</span><button data-q="1" data-id="${i.id}" aria-label="Aumentar">+</button></div></div>
+        <b class="lprice">${brl(i.price * qty)}</b>
+      </div>`).join("") + `<button class="ghost" data-close>+ Adicionar mais itens</button>`
+    : `<p class="empty">Sua sacola está vazia.</p><button class="ghost" data-close>Ver cardápio</button>`;
+  sFoot.innerHTML = `<div class="tot"><span>Subtotal dos itens</span><b class="green">${brl(subtotal())}</b></div>
+    <button class="cta" id="goCheckout" ${lines.length ? "" : "disabled"}>Continuar →</button>`;
+}
+
+/* ---- Etapa 2: dados, entrega e pagamento ---- */
+const FIELDS = { "f-name": "name", "f-phone": "phone", "f-bairro": "bairro", "f-street": "street", "f-number": "number", "f-comp": "comp" };
+function showCheckout() {
+  sTitle.textContent = "Entrega e pagamento"; sBack.hidden = false;
+  sBody.innerHTML = `
+    <h3>SEUS DADOS</h3>
+    <label>Nome completo<input id="f-name" autocomplete="name"></label>
+    <label>WhatsApp<input id="f-phone" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000"></label>
+    <h3>ENTREGA</h3>
+    <label>Bairro<select id="f-bairro"><option value="">Selecione o bairro</option>
+      ${NEIGHBORHOODS.map(n => `<option value="${n.name}">${n.name} — ${brl(n.fee)}</option>`).join("")}</select></label>
+    <div class="row2">
+      <label>Rua ou avenida<input id="f-street" autocomplete="street-address" placeholder="Nome da rua"></label>
+      <button class="pin" id="mapBtn" type="button" aria-label="Marcar local no mapa"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></button>
+    </div>
+    <small class="hint" id="mapInfo"></small>
+    <div class="row2 num"><label>Número<input id="f-number" inputmode="numeric" placeholder="Nº"></label><label>Complemento (opcional)<input id="f-comp" placeholder="Apto, bloco etc."></label></div>
+    <h3>PAGAMENTO</h3>
+    <div class="pays">
+      <label class="pay"><input type="radio" name="pay" value="pix"><b>Pix</b><small>QR Code e copia e cola, confirmação automática</small></label>
+      <label class="pay"><input type="radio" name="pay" value="cash"><b>Dinheiro</b><small>Pago na entrega</small></label>
+      <label class="pay"><input type="radio" name="pay" value="card"><b>Cartão</b><small>Maquininha na entrega</small></label>
+    </div>
+    <div id="payExtra"></div>`;
+  Object.entries(FIELDS).forEach(([id, k]) => ($("#" + id).value = order[k]));
+  if (order.pay) sBody.querySelector(`[name=pay][value=${order.pay}]`).checked = true;
+  renderPayExtra(); setMapInfo(); renderTotals();
+}
+function renderPayExtra() {
+  $("#payExtra").innerHTML = {
+    cash: `<label>Troco para quanto?<input id="f-change" inputmode="decimal" placeholder="Ex.: 100"></label>
+           <label class="check"><input type="checkbox" id="f-noChange"> Não preciso de troco</label>`,
+    card: `<div class="seg">${["Crédito", "Débito"].map(t => `<label><input type="radio" name="card" value="${t}" ${order.cardType === t ? "checked" : ""}><span>${t}</span></label>`).join("")}</div>
+           <p class="hint">O entregador leva a maquininha.</p>`,
+    pix: `<p class="hint">Ao confirmar, você recebe o QR Code e o copia e cola. A cozinha começa o preparo quando o pagamento é confirmado.</p>`
+  }[order.pay] || "";
+  if ($("#f-change")) { $("#f-change").value = order.change; $("#f-change").disabled = order.noChange; $("#f-noChange").checked = order.noChange; }
+}
+function renderTotals() {
+  const f = feeOf();
+  sFoot.innerHTML = `
+    <div class="tot small"><span>Subtotal</span><span>${brl(subtotal())}</span></div>
+    <div class="tot small"><span>Taxa de entrega</span><span>${f === undefined ? "Selecione o bairro" : brl(f)}</span></div>
+    <div class="tot"><span>Total</span><b class="green">${brl(totalOf())}</b></div>
+    <p class="err" id="err" role="alert"></p>
+    <button class="cta" id="confirm">Confirmar pedido</button>`;
+}
+sBody.addEventListener("input", e => {
+  const t = e.target;
+  if (t.id === "f-phone") t.value = maskPhone(t.value);
+  if (FIELDS[t.id]) order[FIELDS[t.id]] = t.value;
+  if (t.id === "f-bairro") renderTotals();
+  if (t.id === "f-change") order.change = t.value;
+  if (t.id === "f-noChange") { order.noChange = t.checked; if (t.checked) order.change = ""; renderPayExtra(); }
+  if (t.name === "pay") { order.pay = t.value; renderPayExtra(); }
+  if (t.name === "card") order.cardType = t.value;
+});
+
+function validate() {
+  const change = parseFloat(String(order.change).replace(",", "."));
+  if (order.name.trim().split(/\s+/).length < 2) return ["f-name", "Informe nome e sobrenome."];
+  if (order.phone.replace(/\D/g, "").length < 10) return ["f-phone", "Informe um WhatsApp válido, com DDD."];
+  if (!order.bairro) return ["f-bairro", "Selecione o bairro."];
+  if (order.street.trim().length < 3 || !order.number.trim()) return ["f-street", "Informe a rua e o número."];
+  if (!order.pay) return ["", "Escolha a forma de pagamento."];
+  if (order.pay === "cash" && !order.noChange && !(change >= totalOf()))
+    return ["f-change", `Informe um valor de troco a partir de ${brl(totalOf())} ou marque "Não preciso de troco".`];
+  return null;
+}
+function buildSummary() {
+  const pay = { pix: "Pix", cash: order.noChange ? "Dinheiro (sem troco)" : `Dinheiro (troco para ${brl(parseFloat(String(order.change).replace(",", ".")))})`, card: `Cartão de ${order.cardType} (maquininha na entrega)` }[order.pay];
+  return [`*Novo pedido - Espaço Burguer*`, ...cartLines().map(l => `${l.qty}x ${l.item.name} - ${brl(l.item.price * l.qty)}`), ``,
+    `Subtotal: ${brl(subtotal())}`, `Taxa de entrega (${order.bairro}): ${brl(feeOf())}`, `*Total: ${brl(totalOf())}*`, ``,
+    `*Cliente:* ${order.name} - ${order.phone}`,
+    `*Endereço:* ${order.street}, ${order.number}${order.comp ? " - " + order.comp : ""} - ${order.bairro}`,
+    order.coords ? `*Local exato:* ${mapsLink(order.coords)}` : ``, `*Pagamento:* ${pay}`].filter(l => l !== undefined).join("\n");
+}
+function confirmOrder() {
+  const err = validate();
+  if (err) {
+    $("#err").textContent = err[1];
+    if (err[0]) { $("#" + err[0]).focus(); $("#" + err[0]).scrollIntoView({ block: "center" }); }
+    return;
+  }
+  try { localStorage.setItem("customer", JSON.stringify({ ...order, pay: "", change: "", noChange: false })); } catch (e) {}
+  showDone();
+}
+function showDone() {
+  sTitle.textContent = "Pedido confirmado"; sBack.hidden = true;
+  const summary = buildSummary();
+  sBody.innerHTML = `<p class="hint">Resumo do pedido</p><pre class="summary" id="sum"></pre>` + (order.pay === "pix"
+    ? `<div class="pix"><b>Pague com Pix</b><code>${PIX_DEMO}</code><button class="ghost" id="copyPix">Copiar código</button>
+       <small>Código de exemplo: o real será gerado pelo provedor de Pix quando o backend estiver pronto.</small></div>` : "");
+  $("#sum").textContent = summary.replace(/\*/g, "");
+  // Provisório: enquanto não há backend, o pedido segue para o WhatsApp da loja
+  sFoot.innerHTML = `<a class="cta" target="_blank" rel="noopener" href="https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(summary)}">Enviar pedido pelo WhatsApp</a>
+    <button class="ghost" id="finish">Voltar ao cardápio</button>`;
+}
+
+/* ---- Mapa (Leaflet + OpenStreetMap, carregado só quando necessário) ---- */
+let map, marker, leafletReady;
+function loadLeaflet() {
+  leafletReady ??= new Promise((ok, fail) => {
+    const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" });
+    const js = Object.assign(document.createElement("script"), { src: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" });
+    js.onload = () => { L.Icon.Default.imagePath = "https://unpkg.com/leaflet@1.9.4/dist/images/"; ok(); };
+    js.onerror = () => { leafletReady = null; fail(); };
+    document.head.append(css, js);
+  });
+  return leafletReady;
+}
+function setMapInfo() {
+  const c = order.coords;
+  $("#mapInfo").innerHTML = c ? `📍 Local marcado no mapa · <a href="${mapsLink(c)}" target="_blank" rel="noopener" style="color:var(--yellow)">ver</a>` : "Toque no pin para marcar o ponto exato da entrega (opcional).";
+}
+function locate() {
+  navigator.geolocation?.getCurrentPosition(
+    p => { const ll = [p.coords.latitude, p.coords.longitude]; marker.setLatLng(ll); map.setView(ll, 17); $("#mapMsg").textContent = "Arraste o pin até o ponto exato."; },
+    () => ($("#mapMsg").textContent = "Sem acesso ao GPS. Toque no mapa ou arraste o pin até o local."),
+    { enableHighAccuracy: true, timeout: 8000 });
+}
+async function openMap() {
+  $("#mapView").hidden = false;
+  try { await loadLeaflet(); } catch (e) { $("#mapMsg").textContent = "Não foi possível carregar o mapa. Verifique a internet."; return; }
+  const c = order.coords, start = c ? [c.lat, c.lng] : [STORE.lat, STORE.lng];
+  if (!map) {
+    map = L.map("map").setView(start, c ? 17 : STORE.zoom);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+    marker = L.marker(start, { draggable: true }).addTo(map);
+    map.on("click", e => marker.setLatLng(e.latlng));
+  } else { map.setView(start, c ? 17 : STORE.zoom); marker.setLatLng(start); }
+  setTimeout(() => map.invalidateSize(), 50);
+  if (!c) locate();
+}
+$("#mapBack").onclick = () => ($("#mapView").hidden = true);
+$("#mapGps").onclick = locate;
+$("#mapOk").onclick = () => {
+  const ll = marker.getLatLng();
+  order.coords = { lat: +ll.lat.toFixed(6), lng: +ll.lng.toFixed(6) };
+  $("#mapView").hidden = true; setMapInfo();
+};

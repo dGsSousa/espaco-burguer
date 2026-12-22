@@ -21,3 +21,15 @@ const PRODUCTS = [
   { id: "p6", cat: "combos", name: "Combo Meteoro", desc: "Meteoro Bacon, batata e refri", price: 49.9, img: "", emoji: "🍱" },
   { id: "p7", cat: "combos", name: "Combo Solar", desc: "Solar Cheddar, batata e refri", price: 44.9, img: "", emoji: "🍱" }
 ];
+
+// Bairros atendidos e taxa de cada um (edite à vontade)
+const NEIGHBORHOODS = [
+  { name: "Centro", fee: 4 },
+  { name: "Bairro Alto", fee: 6 },
+  { name: "Jardim das Flores", fee: 7 },
+  { name: "Vila Nova", fee: 8 }
+];
+
+// Dados da loja. TROQUE lat/lng pelas coordenadas da sua loja (clique com o botão direito no Google Maps > copiar coordenadas)
+// whatsapp: só números, com 55 + DDD (ex.: 5500900000000)
+const STORE = { whatsapp: "5500900000000", lat: -3.8955831827793843, lng: -40.92673747880093, zoom: 15 };

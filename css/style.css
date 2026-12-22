@@ -54,3 +54,51 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .empty{color:var(--muted);text-align:center;padding:40px 0}
 :focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.slides{transition:none}}
+
+/* ---------- Painel: sacola e checkout ---------- */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:flex;justify-content:center;align-items:flex-end}
+.overlay[hidden],.mapview[hidden],.icon-btn[hidden]{display:none}
+.panel{position:relative;width:100%;max-width:480px;height:92dvh;display:flex;flex-direction:column;background:#101016;border:1px solid var(--line);border-radius:22px 22px 0 0;animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet-head{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sheet-head h2{flex:1;font-size:18px}
+.icon-btn{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:18px}
+.sheet-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.sheet-foot{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.hint{color:var(--muted);font-size:13px}
+.tot{display:flex;justify-content:space-between;align-items:baseline}
+.tot.small{color:var(--muted);font-size:14px}
+.green{color:#4dff3a;font-size:22px}
+.cta{display:block;text-align:center;text-decoration:none;background:var(--yellow);color:#000;font-weight:800;padding:15px;border-radius:14px;font-size:16px}
+.cta:disabled{opacity:.4}
+.ghost{border:1px dashed #3a3a46;border-radius:14px;padding:13px;text-align:center}
+.err{color:#ff6b6b;font-size:13px}
+.line{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
+.lthumb{width:64px;height:64px;flex:none;border-radius:12px;background:#241a3d center/cover;display:grid;place-items:center;font-size:28px}
+.linfo{flex:1;display:flex;flex-direction:column;gap:2px}
+.linfo small{color:var(--muted);font-size:12px}
+.lprice{color:var(--yellow)}
+.qty{display:flex;align-items:center;gap:12px;margin-top:6px}
+.qty button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--yellow);font-size:16px}
+.sheet-body h3{font-size:13px;color:var(--yellow);letter-spacing:.1em;margin-top:6px}
+.sheet-body label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);flex:1}
+input:not([type=radio]):not([type=checkbox]),select{height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:16px;width:100%}
+.row2{display:flex;gap:10px;align-items:flex-end}
+.row2.num label:first-child{flex:0 0 110px}
+.pin{width:48px;height:48px;flex:none;border-radius:12px;background:var(--yellow);color:#000;display:grid;place-items:center}
+.pays{display:flex;flex-direction:column;gap:8px}
+.sheet-body label.pay{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font-size:15px}
+.pay small{flex-basis:100%;padding-left:28px;color:var(--muted);font-size:12px}
+.pay:has(:checked){border-color:var(--yellow)}
+.sheet-body label.check{flex-direction:row;align-items:center;gap:8px}
+.seg{display:flex;gap:8px}
+.seg span{display:block;padding:11px;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text)}
+.seg input{display:none}
+.seg input:checked+span{border-color:var(--yellow);background:#2a2208;color:var(--yellow)}
+.summary{white-space:pre-wrap;font:inherit;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.pix{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--yellow);border-radius:14px}
+.pix code{word-break:break-all;font-size:12px;color:var(--muted)}
+.pix small{color:var(--muted)}
+.mapview{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:#101016;border-radius:inherit;overflow:hidden}
+#map{flex:1;min-height:0}
+.mapview .hint{padding:10px 16px}

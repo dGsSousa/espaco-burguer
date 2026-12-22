@@ -1,27 +1,6 @@
 const $ = s => document.querySelector(s);
 const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-/* ---------- Carrinho ---------- */
-let cart = {};
-try { cart = JSON.parse(localStorage.getItem("cart")) || {}; } catch (e) {}
-
-function addToCart(id) {
-  cart[id] = (cart[id] || 0) + 1;
-  try { localStorage.setItem("cart", JSON.stringify(cart)); } catch (e) {}
-  updateBadge();
-}
-function updateBadge() {
-  const total = Object.values(cart).reduce((a, b) => a + b, 0);
-  const badge = $("#cartBadge");
-  badge.textContent = total;
-  badge.hidden = total === 0;
-}
-// Um único listener para todos os botões "+" e de preço
-document.addEventListener("click", e => {
-  const btn = e.target.closest("[data-id]");
-  if (btn) addToCart(btn.dataset.id);
-});
-
 /* ---------- Carrossel ---------- */
 let idx = 0, timer;
 function renderCarousel() {
