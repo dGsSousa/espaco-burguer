@@ -30,8 +30,9 @@ const getOrderStatus = token => rpc("get_order_status", { p_token: token });
 // ---------- Cardápio ----------
 async function rest(path) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: apiHeaders() });
-  if (!r.ok) throw new Error("Falha ao carregar o cardápio");
-  return r.json();
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`${data.message || "Falha ao carregar o cardápio"} (HTTP ${r.status}${data.code ? ", código " + data.code : ""})`);
+  return data;
 }
 // Busca tudo em paralelo e converte para o formato que a tela já usa
 async function loadMenu() {

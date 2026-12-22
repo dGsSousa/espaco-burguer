@@ -117,8 +117,8 @@ async function syncMenu() {
 (async () => {
   let hasCache = false;
   try { const c = JSON.parse(localStorage.getItem("menu")); if (c) { applyMenu(c); hasCache = true; } } catch (e) {}
-  if (backendOn() && !hasCache) await syncMenu().catch(() => {}); // 1ª visita: espera o cardápio real
+  if (backendOn() && !hasCache) await syncMenu().catch(e => console.warn("Cardápio do banco indisponível:", e.message)); // 1ª visita: espera o cardápio real
   renderAll();                                                    // visitas seguintes: abre na hora com o cache
-  if (backendOn() && hasCache) syncMenu().then(changed => changed && renderAll()).catch(() => {});
+  if (backendOn() && hasCache) syncMenu().then(changed => changed && renderAll()).catch(e => console.warn("Cardápio do banco indisponível:", e.message));
 })();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
