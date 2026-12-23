@@ -33,3 +33,16 @@ const NEIGHBORHOODS = [
 // Dados da loja. TROQUE lat/lng pelas coordenadas da sua loja (clique com o botão direito no Google Maps > copiar coordenadas)
 // whatsapp: só números, com 55 + DDD (ex.: 5500900000000)
 const STORE = { whatsapp: "5500900000000", lat: -14.235, lng: -51.925, zoom: 15 };
+
+// Bebidas e adicionais (reserva; o banco tem prioridade)
+CATEGORIES.push({ id: "bebidas", name: "Bebidas" });
+PRODUCTS.push(
+  { id: "b1", cat: "bebidas", name: "Coca-Cola Lata", desc: "350 ml, gelada", price: 6, img: "", emoji: "🥤" },
+  { id: "b2", cat: "bebidas", name: "Guaraná Antarctica Lata", desc: "350 ml, gelada", price: 6, img: "", emoji: "🥤" },
+  { id: "b3", cat: "bebidas", name: "Suco de Laranja", desc: "500 ml, natural", price: 9, img: "", emoji: "🧃" },
+  { id: "b4", cat: "bebidas", name: "Água Mineral", desc: "500 ml, sem gás", price: 4, img: "", emoji: "💧" }
+);
+const ADDON_LIST = [ // só valem para a categoria "hamburgueres"
+  { id: "a1", name: "Bacon extra", price: 5 }, { id: "a2", name: "Cheddar extra", price: 3 },
+  { id: "a3", name: "Hambúrguer extra", price: 8 }, { id: "a4", name: "Ovo", price: 3 }
+];

@@ -36,16 +36,18 @@ async function rest(path) {
 }
 // Busca tudo em paralelo e converte para o formato que a tela já usa
 async function loadMenu() {
-  const [cats, prods, hoods, [settings]] = await Promise.all([
+  const [cats, prods, hoods, [settings], addons] = await Promise.all([
     rest("categories?select=id,name&active=eq.true&order=position"),
     rest("products?select=*&order=position"),
     rest("neighborhoods?select=name,fee&active=eq.true&order=fee"),
-    rest("store_settings?select=*&id=eq.1")
+    rest("store_settings?select=*&id=eq.1"),
+    rest("addons?select=id,name,price&available=eq.true&order=position").catch(() => [])
   ]);
   const item = p => ({ id: p.id, cat: p.category_id, name: p.name, desc: p.description, price: Number(p.price),
     img: p.image_url || "", emoji: p.emoji || "🍔", available: p.available, bg: p.featured_bg });
   return {
     categories: cats,
+    addons: addons.map(x => ({ id: x.id, name: x.name, price: Number(x.price) })),
     products: prods.filter(p => p.category_id).map(item),
     combos: prods.filter(p => p.is_featured && p.available).map(item),
     neighborhoods: hoods.map(n => ({ name: n.name, fee: Number(n.fee) })),

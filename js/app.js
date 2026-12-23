@@ -36,7 +36,7 @@ $("#carousel").addEventListener("touchend", e => {
 /* ---------- Categorias + cardápio ---------- */
 let sections = [];
 const card = p => `
-  <article class="card${p.available === false ? " soldout" : ""}">
+  <article class="card${p.available === false ? " soldout" : ""}" data-pid="${p.id}">
     <div class="thumb" ${p.img ? `style="background-image:url(${p.img})"` : ""}>${p.img ? "" : p.emoji || "🍔"}</div>
     <h3>${p.name}</h3><p>${p.desc}</p>
     <div class="row"><b>${brl(p.price)}</b>${p.available === false ? `<span class="sold">Esgotado</span>` : `<button class="add" data-id="${p.id}" aria-label="Adicionar ${p.name}">+</button>`}</div>
@@ -44,6 +44,7 @@ const card = p => `
 
 function renderMenu(filter = "") {
   const q = filter.trim().toLowerCase();
+  document.body.classList.toggle("searching", !!q); // busca: esconde carrossel, faixa e categorias
   const html = CATEGORIES.map(c => {
     const items = PRODUCTS.filter(p => p.cat === c.id && p.name.toLowerCase().includes(q));
     return items.length
@@ -59,7 +60,7 @@ function renderCats() {
   const all = [{ id: "todas", name: "Todas" }, ...CATEGORIES];
   $("#cats").innerHTML = all.map(c => `<button class="chip" data-cat="${c.id}">${c.name}</button>`).join("");
 }
-let activeId = "", locked = false, lockTimer;
+let activeId = "", locked = false, lockTimer, picked = null;
 function setActive(id) {
   document.querySelectorAll(".chip").forEach(ch => {
     const on = ch.dataset.cat === id;
@@ -77,7 +78,7 @@ function lockSpy() { locked = true; clearTimeout(lockTimer); lockTimer = setTime
 $("#cats").onclick = e => {
   const id = e.target.closest("[data-cat]")?.dataset.cat;
   if (!id) return;
-  setActive(id); lockSpy();
+  picked = id; setActive(id); lockSpy();
   if (id === "todas") window.scrollTo({ top: 0, behavior: "smooth" });
   else document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 };
@@ -85,11 +86,15 @@ $("#cats").onclick = e => {
 // Scroll spy: a categoria ativa é a última seção cujo topo já passou da linha logo abaixo da barra
 function spy() {
   if (locked) return;
-  const limit = $("#cats").offsetHeight + 40;
+  const line = window.innerHeight * 0.4;                       // linha de referência na tela
+  const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
   let current = "todas";
-  sections.forEach(s => { if (s.getBoundingClientRect().top <= limit) current = s.id; });
+  sections.forEach(s => { if (s.getBoundingClientRect().top <= line) current = s.id; });
+  // no fim da página (que termina no último produto) vale a categoria clicada ou a última
+  if (atBottom && sections.length) current = sections.some(s => s.id === picked) ? picked : sections[sections.length - 1].id;
   setActive(current);
 }
+["wheel", "touchmove"].forEach(ev => window.addEventListener(ev, () => (picked = null), { passive: true }));
 window.addEventListener("scroll", () => (locked ? lockSpy() : spy()), { passive: true });
 $("#search").oninput = e => renderMenu(e.target.value);
 
@@ -101,6 +106,7 @@ function applyMenu(m) {
   COMBOS.splice(0, COMBOS.length, ...m.combos);
   NEIGHBORHOODS.splice(0, NEIGHBORHOODS.length, ...m.neighborhoods);
   Object.entries(m.store).forEach(([k, v]) => { if (v != null) STORE[k] = v; });
+  if (m.addons) ADDON_LIST.splice(0, ADDON_LIST.length, ...m.addons);
   rebuildItems();
   $("#closed").hidden = STORE.isOpen !== false;
 }

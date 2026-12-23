@@ -42,12 +42,12 @@ function showBag() {
   sTitle.textContent = "Sua sacola"; sBack.hidden = true;
   const lines = cartLines();
   sBody.innerHTML = lines.length
-    ? `<p class="hint">Revise os itens antes de continuar.</p>` + lines.map(({ item: i, qty }) => `
+    ? `<p class="hint">Revise os itens antes de continuar.</p>` + lines.map(({ key, item: i, qty, addons, unit }) => `
       <div class="line">
         <div class="lthumb" ${i.img ? `style="background-image:url(${i.img})"` : ""}>${i.img ? "" : i.emoji || "🍔"}</div>
-        <div class="linfo"><b>${i.name}</b><small>${brl(i.price)} cada</small>
-          <div class="qty"><button data-q="-1" data-id="${i.id}" aria-label="Diminuir">−</button><span>${qty}</span><button data-q="1" data-id="${i.id}" aria-label="Aumentar">+</button></div></div>
-        <b class="lprice">${brl(i.price * qty)}</b>
+        <div class="linfo"><b>${i.name}</b><small>${addons.length ? addons.map(a => "+ " + a.name).join(", ") + " · " : ""}${brl(unit)} cada</small>
+          <div class="qty"><button data-q="-1" data-id="${key}" aria-label="Diminuir">−</button><span>${qty}</span><button data-q="1" data-id="${key}" aria-label="Aumentar">+</button></div></div>
+        <b class="lprice">${brl(unit * qty)}</b>
       </div>`).join("") + `<button class="ghost" data-close>+ Adicionar mais itens</button>`
     : `<p class="empty">Sua sacola está vazia.</p><button class="ghost" data-close>Ver cardápio</button>`;
   sFoot.innerHTML = `<div class="tot"><span>Subtotal dos itens</span><b class="green">${brl(subtotal())}</b></div>
@@ -107,6 +107,7 @@ function renderTotals() {
 }
 sBody.addEventListener("input", e => {
   const t = e.target;
+  sBody.querySelector(`.field-err[data-for="${t.id || t.name}"]`)?.remove(); t.classList.remove("invalid");
   if (t.id === "f-phone") t.value = maskPhone(t.value);
   if (t.id === "f-number") t.value = t.value.replace(/[^\dA-Za-z]/g, "").toUpperCase().slice(0, 6);
   if (FIELDS[t.id]) order[FIELDS[t.id]] = t.value;
@@ -119,19 +120,33 @@ sBody.addEventListener("input", e => {
 });
 
 function validate() {
-  const change = moneyToNumber(order.change);
-  if (order.name.trim().split(/\s+/).length < 2) return ["f-name", "Informe nome e sobrenome."];
-  if (order.phone.replace(/\D/g, "").length < 10) return ["f-phone", "Informe um WhatsApp válido, com DDD."];
-  if (!order.bairro) return ["f-bairro", "Selecione o bairro."];
-  if (order.street.trim().length < 3 || !order.number.trim()) return ["f-street", "Informe a rua e o número."];
-  if (!order.pay) return ["", "Escolha a forma de pagamento."];
-  if (order.pay === "cash" && !order.noChange && !(change >= totalOf()))
-    return ["f-change", `Informe um valor de troco a partir de ${brl(totalOf())} ou marque "Não preciso de troco".`];
-  return null;
+  const e = [], change = moneyToNumber(order.change);
+  if (order.name.trim().split(/\s+/).length < 2) e.push(["f-name", "Campo obrigatório: informe nome e sobrenome."]);
+  if (order.phone.replace(/\D/g, "").length < 10) e.push(["f-phone", "Campo obrigatório: informe um WhatsApp válido, com DDD."]);
+  if (!order.bairro) e.push(["f-bairro", "Campo obrigatório: selecione o bairro."]);
+  if (order.street.trim().length < 3) e.push(["f-street", "Campo obrigatório: informe a rua ou avenida."]);
+  if (!order.number.trim()) e.push(["f-number", "Campo obrigatório: informe o número."]);
+  if (!order.pay) e.push(["pay", "Escolha a forma de pagamento."]);
+  else if (order.pay === "cash" && !order.noChange && !(change >= totalOf()))
+    e.push(["f-change", `Informe o troco (a partir de ${brl(totalOf())}) ou marque "Não preciso de troco".`]);
+  return e;
+}
+// Mostra cada aviso logo abaixo do seu campo
+function showErrors(errs) {
+  document.querySelectorAll(".field-err").forEach(x => x.remove());
+  document.querySelectorAll(".invalid").forEach(x => x.classList.remove("invalid"));
+  errs.forEach(([id, msg]) => {
+    const input = $("#" + id), m = document.createElement("small");
+    m.className = "field-err"; m.dataset.for = id; m.textContent = msg;
+    input?.classList.add("invalid");
+    if (id === "pay") $(".pays").after(m);
+    else if (id === "f-street") input.closest(".row2").after(m);
+    else input.closest("label").append(m);
+  });
 }
 function buildSummary() {
   const pay = { pix: "Pix", cash: order.noChange ? "Dinheiro (sem troco)" : `Dinheiro (troco para ${brl(moneyToNumber(order.change))})`, card: `Cartão de ${order.cardType} (maquininha na entrega)` }[order.pay];
-  return [`*Novo pedido - Espaço Burguer*`, ...cartLines().map(l => `${l.qty}x ${l.item.name} - ${brl(l.item.price * l.qty)}`), ``,
+  return [`*Novo pedido - Espaço Burguer*`, ...cartLines().map(l => `${l.qty}x ${l.item.name}${l.addons.length ? " (+ " + l.addons.map(a => a.name).join(", ") + ")" : ""} - ${brl(l.unit * l.qty)}`), ``,
     `Subtotal: ${brl(subtotal())}`, `Taxa de entrega (${order.bairro}): ${brl(feeOf())}`, `*Total: ${brl(totalOf())}*`, ``,
     `*Cliente:* ${order.name} - ${order.phone}`,
     `*Endereço:* ${order.street}, ${order.number}${order.comp ? " - " + order.comp : ""} - ${order.bairro}`,
@@ -142,13 +157,14 @@ const buildPayload = () => ({
   number: order.number, complement: order.comp.trim(), lat: order.coords?.lat ?? null, lng: order.coords?.lng ?? null,
   payment: order.pay, card_type: order.pay === "card" ? order.cardType : null,
   change_for: order.pay === "cash" && !order.noChange ? moneyToNumber(order.change) : null,
-  items: cartLines().map(l => ({ id: l.item.id, qty: l.qty }))
+  items: cartLines().map(l => ({ id: l.item.id, qty: l.qty, addons: l.addons.map(a => a.id) }))
 });
 async function confirmOrder() {
-  const err = validate();
-  if (err) {
-    $("#err").textContent = err[1];
-    if (err[0]) { $("#" + err[0]).focus(); $("#" + err[0]).scrollIntoView({ block: "center" }); }
+  const errs = validate();
+  showErrors(errs);
+  if (errs.length) {
+    $(".field-err").scrollIntoView({ block: "center", behavior: "smooth" });
+    $("#" + errs[0][0])?.focus({ preventScroll: true });
     return;
   }
   try {

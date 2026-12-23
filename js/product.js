@@ -1,0 +1,39 @@
+// Modal do produto: foto maior, descrição, adicionais (só hambúrgueres) e quantidade
+const pm = $("#pmodal"), pmBody = $("#pmBody"), pmFoot = $("#pmFoot");
+let cur = null;
+const pmUnit = () => cur.p.price + [...cur.add].reduce((s, a) => s + ADDONS[a].price, 0);
+
+function openProduct(id) {
+  const p = ITEMS[id];
+  if (!p || p.available === false) return;
+  cur = { p, qty: 1, add: new Set() };
+  const extras = p.cat === "hamburgueres" && ADDON_LIST.length;
+  pmBody.innerHTML = `<div class="pm-img" ${p.img ? `style="background-image:url('${p.img}')"` : ""}>${p.img ? "" : p.emoji || "🍔"}</div>
+    <div><h2>${p.name}</h2><p class="hint">${p.desc}</p><b class="pm-price">${brl(p.price)}</b></div>`
+    + (extras ? `<h3>ADICIONAIS</h3>` + ADDON_LIST.map(a => `<label class="addon"><input type="checkbox" value="${a.id}"><span>${a.name}</span><b>+ ${brl(a.price)}</b></label>`).join("") : "");
+  pmBody.scrollTop = 0; renderPmFoot();
+  pm.classList.add("open"); document.body.style.overflow = "hidden";
+}
+function renderPmFoot() {
+  pmFoot.innerHTML = `<div class="qty"><button data-pq="-1" aria-label="Diminuir">−</button><span>${cur.qty}</span><button data-pq="1" aria-label="Aumentar">+</button></div>
+    <button class="cta" id="pmAdd">Adicionar · ${brl(pmUnit() * cur.qty)}</button>`;
+}
+function closeProduct() { pm.classList.remove("open"); document.body.style.overflow = ""; }
+
+$("#menu").addEventListener("click", e => {
+  if (e.target.closest(".add")) return; // o "+" continua sendo adição rápida
+  const c = e.target.closest(".card[data-pid]");
+  if (c) openProduct(c.dataset.pid);
+});
+pm.addEventListener("click", e => {
+  const t = e.target, q = t.closest("[data-pq]");
+  if (t === pm || t.closest("#pmClose")) return closeProduct();
+  if (q) { cur.qty = Math.min(50, Math.max(1, cur.qty + +q.dataset.pq)); renderPmFoot(); }
+  if (t.closest("#pmAdd")) { addToCart(cur.p.id, [...cur.add], cur.qty); closeProduct(); feedback(); }
+});
+pmBody.addEventListener("input", e => {
+  if (e.target.type !== "checkbox") return;
+  e.target.checked ? cur.add.add(e.target.value) : cur.add.delete(e.target.value);
+  renderPmFoot();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && pm.classList.contains("open")) closeProduct(); });

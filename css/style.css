@@ -106,7 +106,6 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .search:focus-within{border-color:var(--yellow)}
 .search input{font-size:16px}
 .section{padding-top:22px;scroll-margin-top:60px}
-.section:last-child{min-height:calc(100dvh - 60px)} /* deixa a última categoria alcançar o topo (scroll spy) */
 .section h2{margin-bottom:14px}
 .grid{gap:14px}
 .card h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -162,3 +161,27 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .steps li.now i{border-color:var(--yellow);animation:glow 1.6s infinite}
 @keyframes glow{0%,100%{box-shadow:0 0 0 4px rgba(255,194,14,.25)}50%{box-shadow:0 0 0 8px rgba(255,194,14,.05)}}
 @media (prefers-reduced-motion:reduce){.open-status i,.steps li.now i{animation:none}}
+
+/* Rodada 4 */
+.app{padding-bottom:28px}
+.has-cart .app{padding-bottom:100px}
+.searching .carousel,.searching .cats,.searching .track-banner{display:none}
+.searching .section:first-child{padding-top:16px}
+.card[data-pid]{cursor:pointer}
+.row2.num{align-items:flex-start}
+#payExtra{display:flex;flex-direction:column;gap:14px}
+#payExtra:empty{display:none}
+.field-err{color:#ff6b6b;font-size:13px;line-height:1.3}
+input.invalid,select.invalid{border-color:#ff6b6b}
+.pm{height:auto;max-height:92dvh;overflow:hidden}
+.pm .sheet-body{padding:0 16px 16px}
+.pm-img{height:230px;margin:0 -16px;background:#241a3d center/cover;display:grid;place-items:center;font-size:72px}
+.pm-close{position:absolute;top:12px;right:12px;z-index:2;background:rgba(0,0,0,.6)}
+.pm h2{font-size:22px;margin-bottom:4px}
+.pm-price{display:block;margin-top:8px;color:var(--yellow);font-size:20px}
+.sheet-body label.addon{flex-direction:row;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-size:15px}
+.addon span{flex:1}
+.addon b{color:var(--yellow);font-size:14px}
+.addon input{width:20px;height:20px;accent-color:var(--yellow)}
+.pm .sheet-foot{flex-direction:row;align-items:center;gap:14px}
+.pm .cta{flex:1}
