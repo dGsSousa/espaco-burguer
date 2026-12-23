@@ -201,12 +201,33 @@ let map, marker, leafletReady;
 function loadLeaflet() {
   leafletReady ??= new Promise((ok, fail) => {
     const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" });
+    const cssDone = new Promise(r => { css.onload = r; css.onerror = r; });
     const js = Object.assign(document.createElement("script"), { src: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" });
-    js.onload = () => { L.Icon.Default.imagePath = "https://unpkg.com/leaflet@1.9.4/dist/images/"; ok(); };
+    js.onload = () => { L.Icon.Default.imagePath = "https://unpkg.com/leaflet@1.9.4/dist/images/"; cssDone.then(ok); };
     js.onerror = () => { leafletReady = null; fail(); };
     document.head.append(css, js);
   });
   return leafletReady;
+}
+// Google Maps: só carrega quando o cliente abre o mapa (cada abertura conta 1 "map load")
+function loadGoogle() {
+  window.gmapsReady ??= new Promise((ok, fail) => {
+    window.__gm = ok;
+    window.gm_authFailure = () => { $("#mapMsg").textContent = "Chave do Google Maps inválida ou sem faturamento ativo."; };
+    const s = Object.assign(document.createElement("script"), { src: `https://maps.googleapis.com/maps/api/js?key=${STORE.googleKey}&callback=__gm` });
+    s.onerror = () => { window.gmapsReady = null; fail(); };
+    document.head.append(s);
+  });
+  return window.gmapsReady;
+}
+// Mesmo formato do mapa Leaflet (setView, getCenter, invalidateSize), para o resto do código não mudar
+function makeGoogleMap(start, zoom) {
+  const g = new google.maps.Map($("#map"), { center: { lat: start[0], lng: start[1] }, zoom, mapTypeId: "hybrid", disableDefaultUI: true, zoomControl: true, gestureHandling: "greedy", clickableIcons: false });
+  return {
+    setView: (ll, z) => { g.setCenter({ lat: ll[0], lng: ll[1] }); if (z) g.setZoom(z); },
+    getCenter: () => ({ lat: g.getCenter().lat(), lng: g.getCenter().lng() }),
+    invalidateSize: () => google.maps.event.trigger(g, "resize")
+  };
 }
 // Satélite + nomes de ruas. Padrão: Esri (sem chave). Para usar Mapbox, preencha STORE.mapboxToken em data.js
 function satelliteLayers() {
@@ -227,12 +248,15 @@ function locate() {
 }
 async function openMap() {
   $("#mapView").hidden = false;
-  try { await loadLeaflet(); } catch (e) { $("#mapMsg").textContent = "Não foi possível carregar o mapa. Verifique a internet."; return; }
+  try { await (STORE.googleKey ? loadGoogle() : loadLeaflet()); } catch (e) { $("#mapMsg").textContent = "Não foi possível carregar o mapa. Verifique a internet."; return; }
   const c = order.coords, start = c ? [c.lat, c.lng] : [STORE.lat, STORE.lng];
   if (!map) {
-    map = L.map("map", { zoomControl: false, maxZoom: 19 }).setView(start, c ? 18 : STORE.zoom);
-    satelliteLayers().forEach(l => l.addTo(map));
-    L.control.zoom({ position: "topright" }).addTo(map);
+    if (STORE.googleKey) map = makeGoogleMap(start, c ? 18 : STORE.zoom);
+    else {
+      map = L.map("map", { zoomControl: false, maxZoom: 19 }).setView(start, c ? 18 : STORE.zoom);
+      satelliteLayers().forEach(l => l.addTo(map));
+      L.control.zoom({ position: "topright" }).addTo(map);
+    }
   } else map.setView(start, c ? 18 : STORE.zoom);
   setTimeout(() => map.invalidateSize(), 50);
   if (!c) locate();
