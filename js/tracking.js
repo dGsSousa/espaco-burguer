@@ -9,17 +9,28 @@ const MESSAGES = {
   cancelled: "Este pedido foi cancelado. Se tiver dúvidas, fale com a loja."
 };
 const FINISHED = ["delivered", "cancelled"];
-let pollTimer, bannerToken;
-const trackLink = t => `${location.origin}${location.pathname}?pedido=${t}`;
+let pollTimer;
+const trackLink = tk => `${location.origin}${location.pathname}?pedido=${tk}`;
 
-// Faixa "Acompanhar meu pedido" no topo do cardápio (some quando o pedido termina)
+// Pedidos em andamento deste aparelho (só os códigos, sem dados pessoais; guarda os 3 mais recentes)
+const getOrders = () => { try { return JSON.parse(localStorage.getItem("orders")) || []; } catch (e) { return []; } };
+const setOrders = a => { try { localStorage.setItem("orders", JSON.stringify(a.slice(-3))); } catch (e) {} };
+const addOrder = tk => setOrders(getOrders().filter(x => x !== tk).concat(tk));
+const dropOrder = tk => setOrders(getOrders().filter(x => x !== tk));
+// A altura das faixas empurra a barra de categorias, que também fica fixa
+const fitBanners = () => document.documentElement.style.setProperty("--banner-h", $("#trackBanners").offsetHeight + "px");
+
+// Uma faixa fixa no topo para cada pedido em andamento (some quando o pedido termina)
 function updateBanner(s, token) {
-  const b = $("#trackBanner");
-  if (!s || FINISHED.includes(s.status)) { b.hidden = true; try { localStorage.removeItem("lastOrder"); } catch (e) {} return; }
-  bannerToken = token; b.hidden = false;
-  b.innerHTML = `<span>🛵 Pedido nº ${s.number} · ${LABELS[s.status]}</span><span>›</span>`;
+  const box = $("#trackBanners");
+  let b = box.querySelector(`[data-token="${token}"]`);
+  if (!s || FINISHED.includes(s.status)) { b?.remove(); dropOrder(token); return fitBanners(); }
+  if (!b) { b = document.createElement("button"); b.className = "track-banner"; b.dataset.token = token; b.onclick = () => showTracking(token); box.append(b); }
+  b.classList.toggle("go", s.status === "out_for_delivery");
+  b.innerHTML = `<span><span class="emo">🛵</span> Pedido nº ${s.number} · ${LABELS[s.status]}</span><span>›</span>`;
+  fitBanners();
 }
-$("#trackBanner").onclick = () => showTracking(bannerToken);
+const refreshBanners = () => getOrders().forEach(async tk => { try { updateBanner(await getOrderStatus(tk), tk); } catch (e) {} });
 
 function renderTracking(box, s, token) {
   updateBanner(s, token);
@@ -56,17 +67,12 @@ sheet.addEventListener("click", e => {
   if (c) navigator.clipboard?.writeText(c.dataset.link).then(() => (c.textContent = "Link copiado!"));
 });
 
-// Ao abrir o site: link com ?pedido=CÓDIGO abre o acompanhamento; senão, mostra a faixa se houver pedido em andamento
+// Ao abrir o site: link com ?pedido=CÓDIGO abre o acompanhamento; os pedidos em andamento viram faixas no topo
 (async () => {
   if (!backendOn()) return;
   const param = new URLSearchParams(location.search).get("pedido");
-  if (param) {
-    try { localStorage.setItem("lastOrder", param); } catch (e) {}
-    history.replaceState(null, "", location.pathname);
-    return showTracking(param);
-  }
-  let token = null;
-  try { token = localStorage.getItem("lastOrder"); } catch (e) {}
-  if (!token) return;
-  try { updateBanner(await getOrderStatus(token), token); } catch (e) {}
+  if (param) { addOrder(param); history.replaceState(null, "", location.pathname); showTracking(param); }
+  try { const old = localStorage.getItem("lastOrder"); if (old) { addOrder(old); localStorage.removeItem("lastOrder"); } } catch (e) {}
+  refreshBanners();
+  setInterval(() => { if (!document.hidden) refreshBanners(); }, 15000);
 })();

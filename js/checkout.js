@@ -70,7 +70,7 @@ function showCheckout() {
       <button class="pin" id="mapBtn" type="button" aria-label="Marcar local no mapa"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></button>
     </div>
     <small class="hint" id="mapInfo"></small>
-    <div class="row2 num"><label>Número<input id="f-number" inputmode="numeric" placeholder="Nº"></label><label>Complemento (opcional)<input id="f-comp" placeholder="Apto, bloco etc."></label></div>
+    <div class="row2 num"><label>Número (opcional)<input id="f-number" inputmode="numeric" placeholder="Nº"></label><label>Complemento (opcional)<input id="f-comp" placeholder="Apto, bloco etc."></label></div>
     <label class="check"><input type="checkbox" id="f-remember"> Lembrar meus dados neste aparelho</label>
     <small class="hint">Ficam salvos só neste celular, para o próximo pedido.</small>
     <h3>PAGAMENTO</h3>
@@ -115,7 +115,7 @@ sBody.addEventListener("input", e => {
   if (t.id === "f-remember") order.remember = t.checked;
   if (t.id === "f-change") { t.value = maskMoney(t.value); order.change = t.value; }
   if (t.id === "f-noChange") { order.noChange = t.checked; if (t.checked) order.change = ""; renderPayExtra(); }
-  if (t.name === "pay") { order.pay = t.value; renderPayExtra(); }
+  if (t.name === "pay") { order.pay = t.value; renderPayExtra(); $("#payExtra").scrollIntoView({ behavior: "smooth", block: "center" }); }
   if (t.name === "card") order.cardType = t.value;
 });
 
@@ -125,7 +125,6 @@ function validate() {
   if (order.phone.replace(/\D/g, "").length < 10) e.push(["f-phone", "Campo obrigatório: informe um WhatsApp válido, com DDD."]);
   if (!order.bairro) e.push(["f-bairro", "Campo obrigatório: selecione o bairro."]);
   if (order.street.trim().length < 3) e.push(["f-street", "Campo obrigatório: informe a rua ou avenida."]);
-  if (!order.number.trim()) e.push(["f-number", "Campo obrigatório: informe o número."]);
   if (!order.pay) e.push(["pay", "Escolha a forma de pagamento."]);
   else if (order.pay === "cash" && !order.noChange && !(change >= totalOf()))
     e.push(["f-change", `Informe o troco (a partir de ${brl(totalOf())}) ou marque "Não preciso de troco".`]);
@@ -149,7 +148,7 @@ function buildSummary() {
   return [`*Novo pedido - Espaço Burguer*`, ...cartLines().map(l => `${l.qty}x ${l.item.name}${l.addons.length ? " (+ " + l.addons.map(a => a.name).join(", ") + ")" : ""} - ${brl(l.unit * l.qty)}`), ``,
     `Subtotal: ${brl(subtotal())}`, `Taxa de entrega (${order.bairro}): ${brl(feeOf())}`, `*Total: ${brl(totalOf())}*`, ``,
     `*Cliente:* ${order.name} - ${order.phone}`,
-    `*Endereço:* ${order.street}, ${order.number}${order.comp ? " - " + order.comp : ""} - ${order.bairro}`,
+    `*Endereço:* ${order.street}, ${order.number || "s/n"}${order.comp ? " - " + order.comp : ""} - ${order.bairro}`,
     order.coords ? `*Local exato:* ${mapsLink(order.coords)}` : ``, `*Pagamento:* ${pay}`].filter(l => l !== undefined).join("\n");
 }
 const buildPayload = () => ({
@@ -179,7 +178,7 @@ async function confirmOrder() {
   }
   if (sentOrder) { // pedido gravado no banco: limpa a sacola e vai direto para o acompanhamento
     clearCart();
-    try { localStorage.setItem("lastOrder", sentOrder.token); } catch (e) {}
+    addOrder(sentOrder.token);
     return showTracking(sentOrder.token);
   }
   showDone();
@@ -209,14 +208,21 @@ function loadLeaflet() {
   });
   return leafletReady;
 }
+// Satélite + nomes de ruas. Padrão: Esri (sem chave). Para usar Mapbox, preencha STORE.mapboxToken em data.js
+function satelliteLayers() {
+  const esri = p => `https://services.arcgisonline.com/ArcGIS/rest/services/${p}/MapServer/tile/{z}/{y}/{x}`;
+  if (STORE.mapboxToken) return [L.tileLayer(`https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/512/{z}/{x}/{y}?access_token=${STORE.mapboxToken}`, { tileSize: 512, zoomOffset: -1, maxZoom: 19, attribution: "© Mapbox © OpenStreetMap" })];
+  return [L.tileLayer(esri("World_Imagery"), { maxNativeZoom: 18, maxZoom: 19, attribution: "Imagens © Esri, Maxar, Earthstar Geographics" }),
+          L.tileLayer(esri("Reference/World_Transportation"), { maxNativeZoom: 18, maxZoom: 19 })];
+}
 function setMapInfo() {
   const c = order.coords;
   $("#mapInfo").innerHTML = c ? `📍 Local marcado no mapa · <a href="${mapsLink(c)}" target="_blank" rel="noopener" style="color:var(--yellow)">ver</a>` : "Toque no pin para marcar o ponto exato da entrega (opcional).";
 }
 function locate() {
   navigator.geolocation?.getCurrentPosition(
-    p => { const ll = [p.coords.latitude, p.coords.longitude]; marker.setLatLng(ll); map.setView(ll, 17); $("#mapMsg").textContent = "Arraste o pin até o ponto exato."; },
-    () => ($("#mapMsg").textContent = "Sem acesso ao GPS. Toque no mapa ou arraste o pin até o local."),
+    p => { const ll = [p.coords.latitude, p.coords.longitude]; map.setView(ll, 18); $("#mapMsg").textContent = "Arraste o mapa até o ponto exato."; },
+    () => ($("#mapMsg").textContent = "Sem acesso ao GPS. Arraste o mapa até o local da entrega."),
     { enableHighAccuracy: true, timeout: 8000 });
 }
 async function openMap() {
@@ -224,18 +230,17 @@ async function openMap() {
   try { await loadLeaflet(); } catch (e) { $("#mapMsg").textContent = "Não foi possível carregar o mapa. Verifique a internet."; return; }
   const c = order.coords, start = c ? [c.lat, c.lng] : [STORE.lat, STORE.lng];
   if (!map) {
-    map = L.map("map").setView(start, c ? 17 : STORE.zoom);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
-    marker = L.marker(start, { draggable: true }).addTo(map);
-    map.on("click", e => marker.setLatLng(e.latlng));
-  } else { map.setView(start, c ? 17 : STORE.zoom); marker.setLatLng(start); }
+    map = L.map("map", { zoomControl: false, maxZoom: 19 }).setView(start, c ? 18 : STORE.zoom);
+    satelliteLayers().forEach(l => l.addTo(map));
+    L.control.zoom({ position: "topright" }).addTo(map);
+  } else map.setView(start, c ? 18 : STORE.zoom);
   setTimeout(() => map.invalidateSize(), 50);
   if (!c) locate();
 }
 $("#mapBack").onclick = () => ($("#mapView").hidden = true);
 $("#mapGps").onclick = locate;
 $("#mapOk").onclick = () => {
-  const ll = marker.getLatLng();
+  const ll = map.getCenter(); // o pin fica fixo no centro da tela
   order.coords = { lat: +ll.lat.toFixed(6), lng: +ll.lng.toFixed(6) };
   $("#mapView").hidden = true; setMapInfo();
 };

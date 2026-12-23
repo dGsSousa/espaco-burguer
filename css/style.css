@@ -165,7 +165,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 /* Rodada 4 */
 .app{padding-bottom:28px}
 .has-cart .app{padding-bottom:100px}
-.searching .carousel,.searching .cats,.searching .track-banner{display:none}
+.searching .carousel,.searching .cats{display:none}
 .searching .section:first-child{padding-top:16px}
 .card[data-pid]{cursor:pointer}
 .row2.num{align-items:flex-start}
@@ -185,3 +185,27 @@ input.invalid,select.invalid{border-color:#ff6b6b}
 .addon input{width:20px;height:20px;accent-color:var(--yellow)}
 .pm .sheet-foot{flex-direction:row;align-items:center;gap:14px}
 .pm .cta{flex:1}
+
+/* Rodada 5 */
+.track-banners{position:sticky;top:0;z-index:20;display:flex;flex-direction:column;gap:6px}
+.track-banners:not(:empty){padding:8px 0 6px;background:var(--bg)}
+.track-banner{position:relative;overflow:hidden;margin:0}
+.track-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,194,14,.28) 50%,transparent 70%);transform:translateX(-100%);animation:sweep 2.6s infinite}
+.track-banner.go{background:#0f2a14;border-color:#3ddc61;color:#3ddc61}
+.track-banner.go::after{background:linear-gradient(110deg,transparent 30%,rgba(61,220,97,.3) 50%,transparent 70%);animation-duration:1.6s}
+.track-banner .emo{display:inline-block;animation:hop 1.2s infinite}
+@keyframes sweep{to{transform:translateX(100%)}}
+@keyframes hop{50%{transform:translateY(-3px)}}
+.cats{top:var(--banner-h,0px)}
+.section{scroll-margin-top:calc(60px + var(--banner-h,0px))}
+.sheet-body select{appearance:none;-webkit-appearance:none;padding-right:44px;background-repeat:no-repeat;background-position:right 16px center;background-size:16px;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a9aa8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>")}
+.row2.num label:first-child{flex:0 0 140px}
+.sheet-body input:disabled{background:#08080b;color:#555;opacity:.5;cursor:not-allowed}
+.sheet-body label.pay{transition:transform .15s,background .15s,border-color .15s}
+.sheet-body label.pay:has(:checked){border-color:var(--yellow);background:#2a2208;transform:scale(1.02)}
+.pay:has(:checked) b{color:var(--yellow)}
+.mapwrap{position:relative;flex:1;min-height:0}
+.mapwrap #map{position:absolute;inset:0}
+.center-pin{position:absolute;left:50%;top:50%;width:36px;height:46px;margin:-46px 0 0 -18px;z-index:5;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}
+@media (prefers-reduced-motion:reduce){.track-banner::after,.track-banner .emo{animation:none}.sheet-body label.pay{transition:none}}
