@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b0b10">
+<title>Cozinha · Espaço Burguer</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/icon-192.png">
+<style>
+:root{--bg:#0b0b10;--card:#15151c;--line:#26262f;--y:#ffc20e;--mut:#9a9aa8}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:#fff;font-family:system-ui,sans-serif;padding:12px;max-width:640px;margin:0 auto}
+button,input{font:inherit;color:inherit}button{border:0;cursor:pointer;border-radius:10px;padding:10px 14px;background:var(--card);border:1px solid var(--line)}
+input{width:100%;height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:16px}
+a{color:var(--y)}[hidden]{display:none!important}
+#login{display:flex;flex-direction:column;gap:12px;margin-top:20vh}#login h1{font-size:22px}
+.cta{background:var(--y);color:#000;font-weight:800;border:0}
+header{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}header b{font-size:20px}
+#tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}#tabs button{flex:none;font-size:14px}#tabs .on{background:var(--y);color:#000;border-color:var(--y)}
+.o{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--y);border-radius:14px;padding:14px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+.o.s-awaiting_payment{border-left-color:#ff9f1a}.o.s-preparing{border-left-color:#7c3aed}.o.s-out_for_delivery{border-left-color:#3ddc61}
+.h{display:flex;justify-content:space-between;font-size:18px}.h span{color:var(--mut);font-size:14px}
+.o p,.o li{font-size:15px}.o ul{padding-left:20px}.o small{color:var(--mut)}
+.tot{display:flex;justify-content:space-between}.tot b{color:var(--y);font-size:18px}
+.btns{display:flex;gap:8px}.btns .go{flex:1;background:var(--y);color:#000;font-weight:800;border:0;padding:14px}.btns .no{color:#ff6b6b}
+.empty{color:var(--mut);text-align:center;margin-top:40px}#err{color:#ff6b6b;font-size:14px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<form id="login">
+  <h1>Cozinha · Espaço Burguer</h1>
+  <input id="email" type="email" placeholder="E-mail" autocomplete="username" required>
+  <input id="pass" type="password" placeholder="Senha" autocomplete="current-password" required>
+  <p id="lerr" style="color:#ff6b6b"></p>
+  <button class="cta">Entrar</button>
+</form>
+<div id="app" hidden>
+  <header><b>Pedidos</b><button id="open"></button><button id="out">Sair</button></header>
+  <p id="err"></p><nav id="tabs"></nav><main id="list"></main>
+</div>
+<script src="../js/api.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);   // dados do cliente nunca entram como HTML
+const brl = v => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const NEXT = { awaiting_payment: ["received", "Confirmar pagamento"], received: ["preparing", "Iniciar preparo"], preparing: ["out_for_delivery", "Saiu para entrega"], out_for_delivery: ["delivered", "Entregue"] };
+const NAMES = { awaiting_payment: "Aguardando pagamento", received: "Novo", preparing: "Em preparo", out_for_delivery: "Em entrega" };
+let session = null, orders = [], filter = "all", known = null, timer, isOpen = true;
+try { session = JSON.parse(localStorage.getItem("adminSession")); } catch (e) {}
+
+async function auth(body, type) {
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=${type}`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY }, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error_description || d.msg || "Falha no login");
+  session = { token: d.access_token, refresh: d.refresh_token, exp: Date.now() + d.expires_in * 1000 };
+  localStorage.setItem("adminSession", JSON.stringify(session));
+}
+async function api(path, opts = {}) {
+  if (session.exp - Date.now() < 60000) { try { await auth({ refresh_token: session.refresh }, "refresh_token"); } catch (e) { logout(); throw e; } }
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { ...opts, headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${session.token}`, ...opts.headers } });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Erro " + r.status);
+  return r.status === 204 ? null : r.json();
+}
+const beep = () => { try { const c = new (window.AudioContext || webkitAudioContext)(), o = c.createOscillator(); o.connect(c.destination); o.frequency.value = 880; o.start(); setTimeout(() => { o.stop(); c.close(); }, 500); navigator.vibrate?.(300); } catch (e) {} };
+
+function card(o) {
+  const mins = Math.max(0, Math.round((Date.now() - new Date(o.created_at)) / 60000));
+  const pay = { pix: "Pix", cash: o.change_for ? `Dinheiro (troco p/ ${brl(o.change_for)})` : "Dinheiro (sem troco)", card: `Cartão ${esc(o.card_type || "")} (maquininha)` }[o.payment];
+  const items = o.order_items.map(i => `<li>${i.qty}x ${esc(i.name)}${i.addons?.length ? `<small> + ${i.addons.map(a => esc(a.name)).join(", ")}</small>` : ""}</li>`).join("");
+  const nx = NEXT[o.status];
+  return `<article class="o s-${o.status}"><div class="h"><b>#${o.id}</b><span>${NAMES[o.status]} · ${mins} min</span></div>
+    <p><b>${esc(o.customer_name)}</b> · <a href="https://wa.me/55${esc(o.customer_phone)}" target="_blank" rel="noopener">WhatsApp</a></p>
+    <p>${esc(o.street)}, ${esc(o.house_number || "s/n")}${o.complement ? " - " + esc(o.complement) : ""} · ${esc(o.neighborhood)}${o.lat ? ` · <a href="https://www.google.com/maps?q=${o.lat},${o.lng}" target="_blank" rel="noopener">Ver no mapa</a>` : ""}</p>
+    <ul>${items}</ul><p class="tot"><span>${pay}</span><b>${brl(o.total)}</b></p>
+    <div class="btns">${nx ? `<button class="go" data-id="${o.id}" data-to="${nx[0]}">${nx[1]}</button>` : ""}<button class="no" data-id="${o.id}" data-to="cancelled">Cancelar</button></div></article>`;
+}
+function render() {
+  const n = s => orders.filter(o => o.status === s).length;
+  $("#tabs").innerHTML = [["all", "Todos", orders.length], ...Object.entries(NAMES).map(([k, v]) => [k, v, n(k)])]
+    .map(([k, v, c]) => `<button class="${filter === k ? "on" : ""}" data-f="${k}">${v} (${c})</button>`).join("");
+  const list = orders.filter(o => filter === "all" || o.status === filter);
+  $("#list").innerHTML = list.length ? list.map(card).join("") : `<p class="empty">Nenhum pedido.</p>`;
+  $("#open").textContent = isOpen ? "🟢 Loja aberta" : "🔴 Loja fechada";
+}
+async function load() {
+  try {
+    orders = await api("orders?select=*,order_items(*)&status=in.(awaiting_payment,received,preparing,out_for_delivery)&order=created_at.asc");
+    const ids = new Set(orders.map(o => o.id));
+    if (known && [...ids].some(i => !known.has(i))) beep();   // pedido novo: toca e vibra
+    known = ids; $("#err").textContent = ""; render();
+  } catch (e) { $("#err").textContent = e.message; }
+}
+function logout() { clearInterval(timer); session = null; localStorage.removeItem("adminSession"); $("#app").hidden = true; $("#login").hidden = false; }
+async function start() {
+  $("#login").hidden = true; $("#app").hidden = false;
+  try { isOpen = (await api("store_settings?select=is_open&id=eq.1"))[0].is_open; } catch (e) {}
+  await load(); timer = setInterval(() => !document.hidden && load(), 6000);
+  try { await navigator.wakeLock?.request("screen"); } catch (e) {}   // mantém a tela acesa na cozinha
+}
+
+$("#login").onsubmit = async e => {
+  e.preventDefault(); $("#lerr").textContent = "";
+  if (!backendOn()) return ($("#lerr").textContent = "Preencha js/api.js com a URL e a chave do Supabase.");
+  try { await auth({ email: $("#email").value, password: $("#pass").value }, "password"); beep(); start(); }
+  catch (err) { $("#lerr").textContent = err.message; }
+};
+$("#out").onclick = logout;
+$("#open").onclick = async () => {
+  try { await api("store_settings?id=eq.1", { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ is_open: !isOpen }) }); isOpen = !isOpen; render(); }
+  catch (e) { $("#err").textContent = "Só o administrador pode abrir/fechar a loja."; }
+};
+document.addEventListener("click", async e => {
+  const f = e.target.closest("[data-f]"), b = e.target.closest("[data-to]");
+  if (f) { filter = f.dataset.f; render(); }
+  if (b) {
+    if (b.dataset.to === "cancelled" && !confirm("Cancelar este pedido?")) return;
+    try { await api(`orders?id=eq.${b.dataset.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: b.dataset.to }) }); load(); }
+    catch (err) { $("#err").textContent = err.message; }
+  }
+});
+if (session) start();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js");
+</script>
+</body>
+</html>
