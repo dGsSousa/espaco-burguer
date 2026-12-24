@@ -115,6 +115,7 @@ function renderStatus() {
   const open = STORE.isOpen !== false, el = $("#openStatus");
   el.hidden = false;
   el.classList.toggle("off", !open);
+  document.body.classList.toggle("is-closed", !open);
   el.querySelector("span").textContent = open ? "Aberto" : "Fechado";
 }
 function renderAll() { renderStatus(); renderCarousel(); play(); renderCats(); renderMenu($("#search").value); updateBadge(); }

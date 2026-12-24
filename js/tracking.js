@@ -1,4 +1,4 @@
-// Acompanhamento do pedido: abre no mesmo painel e se atualiza sozinho (consulta a cada 8 segundos)
+// Acompanhamento do pedido (mesmo painel; consulta a cada 8 s). Com 2+ pedidos: botão "Meus Pedidos".
 const LABELS = { awaiting_payment: "Aguardando pagamento", received: "Pedido recebido", preparing: "Em preparo", out_for_delivery: "Saiu para entrega", delivered: "Entregue", cancelled: "Cancelado" };
 const MESSAGES = {
   awaiting_payment: "Estamos aguardando o pagamento do Pix para começar o preparo.",
@@ -10,44 +10,72 @@ const MESSAGES = {
 };
 const FINISHED = ["delivered", "cancelled"];
 let pollTimer;
+const statuses = {}; // pedidos em andamento deste aparelho: código -> último status
 const trackLink = tk => `${location.origin}${location.pathname}?pedido=${tk}`;
+const hhmm = iso => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "");
+const since = s => hhmm(s.log?.[s.status] || s.updated_at);
 
-// Pedidos em andamento deste aparelho (só os códigos, sem dados pessoais; guarda os 3 mais recentes)
+// Códigos dos pedidos (sem dados pessoais; guarda os 3 mais recentes)
 const getOrders = () => { try { return JSON.parse(localStorage.getItem("orders")) || []; } catch (e) { return []; } };
 const setOrders = a => { try { localStorage.setItem("orders", JSON.stringify(a.slice(-3))); } catch (e) {} };
 const addOrder = tk => setOrders(getOrders().filter(x => x !== tk).concat(tk));
 const dropOrder = tk => setOrders(getOrders().filter(x => x !== tk));
-// A altura das faixas empurra a barra de categorias, que também fica fixa
 const fitBanners = () => document.documentElement.style.setProperty("--banner-h", $("#trackBanners").offsetHeight + "px");
 
-// Uma faixa fixa no topo para cada pedido em andamento (some quando o pedido termina)
-function updateBanner(s, token) {
-  const box = $("#trackBanners");
-  let b = box.querySelector(`[data-token="${token}"]`);
-  if (!s || FINISHED.includes(s.status)) { b?.remove(); dropOrder(token); return fitBanners(); }
-  if (!b) { b = document.createElement("button"); b.className = "track-banner"; b.dataset.token = token; b.onclick = () => showTracking(token); box.append(b); }
-  b.classList.toggle("go", s.status === "out_for_delivery");
-  b.innerHTML = `<span><span class="emo">🛵</span> Pedido nº ${s.number} · ${LABELS[s.status]}</span><span>›</span>`;
+function track(s, tk) { if (!s || FINISHED.includes(s.status)) { delete statuses[tk]; dropOrder(tk); } else statuses[tk] = s; }
+const bannerBtn = (cls, attr, text) => `<button class="track-banner st-${cls}" ${attr}><span><span class="emo">🛵</span> ${text}</span><span>›</span></button>`;
+function renderBanners() {
+  const box = $("#trackBanners"), list = Object.entries(statuses);
+  let html = "";
+  if (list.length === 1) html = bannerBtn(list[0][1].status, `data-token="${list[0][0]}"`, `Seu pedido · ${LABELS[list[0][1].status]}`);
+  else if (list.length > 1) {
+    const top = ["out_for_delivery", "preparing", "received", "awaiting_payment"].find(k => list.some(([, s]) => s.status === k));
+    html = bannerBtn(top, "data-all", `Meus Pedidos (${list.length})`);
+  }
+  if (box.dataset.h !== html) { box.innerHTML = html; box.dataset.h = html; }
   fitBanners();
+  if ($("#myOrders")) renderMyOrders();
 }
-const refreshBanners = () => getOrders().forEach(async tk => { try { updateBanner(await getOrderStatus(tk), tk); } catch (e) {} });
+$("#trackBanners").onclick = e => {
+  const b = e.target.closest(".track-banner");
+  if (b) b.dataset.all !== undefined ? showMyOrders() : showTracking(b.dataset.token);
+};
+const updateBanner = (s, tk) => { track(s, tk); renderBanners(); };
+async function refreshBanners() {
+  await Promise.all(getOrders().map(async tk => { try { track(await getOrderStatus(tk), tk); } catch (e) {} }));
+  renderBanners();
+}
 
+// Lista de todos os pedidos
+function renderMyOrders() {
+  $("#myOrders").innerHTML = Object.entries(statuses).map(([tk, s]) =>
+    `<button class="myo st-${s.status}" data-token="${tk}"><b>${LABELS[s.status]}</b><small>desde as ${since(s)} · ${brl(s.total)}</small><span>›</span></button>`).join("")
+    || `<p class="hint">Nenhum pedido em andamento.</p>`;
+}
+function showMyOrders() {
+  clearTimeout(pollTimer);
+  sheet.classList.add("open"); document.body.style.overflow = "hidden";
+  sTitle.textContent = "Meus Pedidos"; sBack.hidden = true;
+  sBody.innerHTML = `<div id="myOrders"></div>`; renderMyOrders(); sBody.scrollTop = 0;
+  sFoot.innerHTML = `<button class="cta" data-close>Voltar ao cardápio</button>`;
+}
+
+// Detalhe de um pedido, com o horário de cada etapa
 function renderTracking(box, s, token) {
   updateBanner(s, token);
+  sBack.hidden = Object.keys(statuses).length < 2;
   if (!s) { box.innerHTML = `<p class="track-msg">Pedido não encontrado.</p>`; return; }
-  sTitle.textContent = `Pedido nº ${s.number}`;
   const steps = (s.payment === "pix" ? ["awaiting_payment"] : []).concat(["received", "preparing", "out_for_delivery", "delivered"]);
   const idx = s.status === "delivered" ? steps.length : steps.indexOf(s.status);
   box.innerHTML = `<p class="track-msg">${MESSAGES[s.status]}</p>`
-    + (s.status === "cancelled" ? "" : `<ol class="steps">${steps.map((k, i) => `<li class="${i < idx ? "done" : i === idx ? "now" : ""}"><i></i><span>${LABELS[k]}</span></li>`).join("")}</ol>`)
+    + (s.status === "cancelled" ? "" : `<ol class="steps st-${s.status}">${steps.map((k, i) => `<li class="${i < idx ? "done" : i === idx ? "now" : ""}"><i></i><span>${LABELS[k]}</span><small>${i <= idx ? hhmm(s.log?.[k]) : ""}</small></li>`).join("")}</ol>`)
     + (s.status === "awaiting_payment" && s.payment === "pix" ? `<div class="pix"><b>Pague com Pix</b><code>${PIX_DEMO}</code><button class="ghost" id="copyPix">Copiar código</button><small>Código de exemplo: o real será gerado pelo provedor de Pix.</small></div>` : "")
     + `<div class="tot small"><span>Total do pedido</span><b>${brl(s.total)}</b></div><p class="hint">Esta tela atualiza sozinha.</p>`;
 }
-
 function showTracking(token) {
   clearTimeout(pollTimer);
   sheet.classList.add("open"); document.body.style.overflow = "hidden";
-  sTitle.textContent = "Acompanhar pedido"; sBack.hidden = true;
+  sTitle.textContent = "Acompanhar pedido"; sBack.hidden = Object.keys(statuses).length < 2; sBack.onclick = showMyOrders;
   sBody.innerHTML = `<div id="trackBox"><p class="hint">Carregando…</p></div>`; sBody.scrollTop = 0;
   sFoot.innerHTML = `<button class="ghost" id="copyLink" data-link="${trackLink(token)}">Copiar link do pedido</button><button class="cta" data-close>Voltar ao cardápio</button>`;
   const tick = async () => {
@@ -63,11 +91,12 @@ function showTracking(token) {
   tick();
 }
 sheet.addEventListener("click", e => {
-  const c = e.target.closest("#copyLink");
+  const c = e.target.closest("#copyLink"), m = e.target.closest(".myo");
   if (c) navigator.clipboard?.writeText(c.dataset.link).then(() => (c.textContent = "Link copiado!"));
+  if (m) showTracking(m.dataset.token);
 });
 
-// Ao abrir o site: link com ?pedido=CÓDIGO abre o acompanhamento; os pedidos em andamento viram faixas no topo
+// Ao abrir o site: link com ?pedido=CÓDIGO abre o acompanhamento; pedidos em andamento viram faixa no topo
 (async () => {
   if (!backendOn()) return;
   const param = new URLSearchParams(location.search).get("pedido");

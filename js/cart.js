@@ -54,5 +54,5 @@ function feedback() {
 // Botões "+" dos cards e botão de preço do carrossel (adição rápida, sem adicionais)
 document.addEventListener("click", e => {
   const btn = e.target.closest(".add[data-id], .price[data-id]");
-  if (btn) { addToCart(btn.dataset.id); feedback(); }
+  if (btn && STORE.isOpen !== false) { addToCart(btn.dataset.id); feedback(); }
 });

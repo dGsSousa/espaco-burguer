@@ -15,6 +15,7 @@ function openProduct(id) {
   pm.classList.add("open"); document.body.style.overflow = "hidden";
 }
 function renderPmFoot() {
+  if (STORE.isOpen === false) { pmFoot.innerHTML = `<p class="hint">Loja fechada no momento: só é possível visualizar.</p>`; return; }
   pmFoot.innerHTML = `<div class="qty"><button data-pq="-1" aria-label="Diminuir">−</button><span>${cur.qty}</span><button data-pq="1" aria-label="Aumentar">+</button></div>
     <button class="cta" id="pmAdd">Adicionar · ${brl(pmUnit() * cur.qty)}</button>`;
 }

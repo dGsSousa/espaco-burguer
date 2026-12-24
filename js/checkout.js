@@ -57,12 +57,13 @@ function showBag() {
 /* ---- Etapa 2: dados, entrega e pagamento ---- */
 const FIELDS = { "f-name": "name", "f-phone": "phone", "f-bairro": "bairro", "f-street": "street", "f-number": "number", "f-comp": "comp" };
 function showCheckout() {
-  sTitle.textContent = "Entrega e pagamento"; sBack.hidden = false;
+  sTitle.textContent = "Entrega e pagamento"; sBack.hidden = false; sBack.onclick = () => { showBag(); sBody.scrollTop = 0; };
   sBody.innerHTML = `
-    <h3>SEUS DADOS</h3>
-    <label>Nome completo<input id="f-name" autocomplete="name"></label>
+    <section class="grp"><h3>👤 Seus dados</h3>
+    <label>Nome e Sobrenome<input id="f-name" autocomplete="name"></label>
     <label>WhatsApp<input id="f-phone" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000"></label>
-    <h3>ENTREGA</h3>
+    </section>
+    <section class="grp"><h3>📍 Entrega</h3>
     <label>Bairro<select id="f-bairro"><option value="">Selecione o bairro</option>
       ${NEIGHBORHOODS.map(n => `<option value="${n.name}">${n.name} — ${brl(n.fee)}</option>`).join("")}</select></label>
     <div class="row2">
@@ -73,13 +74,14 @@ function showCheckout() {
     <div class="row2 num"><label>Número (opcional)<input id="f-number" inputmode="numeric" placeholder="Nº"></label><label>Complemento (opcional)<input id="f-comp" placeholder="Apto, bloco etc."></label></div>
     <label class="check"><input type="checkbox" id="f-remember"> Lembrar meus dados neste aparelho</label>
     <small class="hint">Ficam salvos só neste celular, para o próximo pedido.</small>
-    <h3>PAGAMENTO</h3>
+    </section>
+    <section class="grp"><h3>💳 Pagamento</h3>
     <div class="pays">
       <label class="pay"><input type="radio" name="pay" value="pix"><b>Pix</b><small>QR Code e copia e cola, confirmação automática</small></label>
       <label class="pay"><input type="radio" name="pay" value="cash"><b>Dinheiro</b><small>Pago na entrega</small></label>
       <label class="pay"><input type="radio" name="pay" value="card"><b>Cartão</b><small>Maquininha na entrega</small></label>
     </div>
-    <div id="payExtra"></div>`;
+    <div id="payExtra"></div></section>`;
   Object.entries(FIELDS).forEach(([id, k]) => ($("#" + id).value = order[k]));
   if (order.pay) sBody.querySelector(`[name=pay][value=${order.pay}]`).checked = true;
   $("#f-remember").checked = order.remember;
@@ -191,7 +193,7 @@ function showDone() {
        <small>Código de exemplo: o real será gerado pelo provedor de Pix quando o backend estiver pronto.</small></div>` : "");
   $("#sum").textContent = summary.replace(/\*/g, "");
   // Com o backend ligado o pedido já foi para a cozinha; sem ele, segue para o WhatsApp da loja
-  if (sentOrder) { sTitle.textContent = `Pedido nº ${sentOrder.number} recebido`; try { localStorage.setItem("lastOrder", sentOrder.token); } catch (e) {} }
+  if (sentOrder) { sTitle.textContent = "Pedido recebido"; try { localStorage.setItem("lastOrder", sentOrder.token); } catch (e) {} }
   sFoot.innerHTML = (sentOrder ? "" : `<a class="cta" target="_blank" rel="noopener" href="https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(summary)}">Enviar pedido pelo WhatsApp</a>`)
     + `<button class="ghost" id="finish">Voltar ao cardápio</button>`;
 }
