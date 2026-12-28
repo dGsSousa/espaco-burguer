@@ -32,7 +32,7 @@ const NEIGHBORHOODS = [
 
 // Dados da loja. TROQUE lat/lng pelas coordenadas da sua loja (clique com o botão direito no Google Maps > copiar coordenadas)
 // whatsapp: só números, com 55 + DDD (ex.: 5500900000000)
-const STORE = { whatsapp: "5500900000000", lat: -14.235, lng: -51.925, zoom: 15, mapboxToken: "", googleKey: "" }; // googleKey: chave do Google Maps (mapa de satélite do Google). mapboxToken: opcional, para trocar o satélite padrão (Esri) pelo do Mapbox
+const STORE = { whatsapp: "5500900000000", lat: -14.235, lng: -51.925, zoom: 15, googleKey: "AIzaSyBO7N68JgpMEk8QSDtOomnfRMHrgbJN7jI" }; // googleKey: mapa de satélite do Google. Sem a chave, usa o satélite da Esri
 
 // Bebidas e adicionais (reserva; o banco tem prioridade)
 CATEGORIES.push({ id: "bebidas", name: "Bebidas" });

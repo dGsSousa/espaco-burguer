@@ -11,8 +11,6 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .logo{width:44px;height:44px;object-fit:contain}
 .brand h1{font-size:20px;line-height:1.1}
 .brand small{color:var(--yellow);font-size:10px;letter-spacing:.14em;font-weight:700}
-.cart-btn{position:relative;width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
-.badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--yellow);color:#000;font-size:12px;font-weight:800;display:grid;place-items:center}
 
 /* Busca */
 .search{display:flex;align-items:center;gap:10px;padding:0 14px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--muted)}
@@ -95,7 +93,6 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .pix code{word-break:break-all;font-size:12px;color:var(--muted)}
 .pix small{color:var(--muted)}
 .mapview{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:#101016;border-radius:inherit;overflow:hidden}
-#map{flex:1;min-height:0}
 .mapview .hint{padding:10px 16px}
 
 /* ---------- Refino visual (rodada 2) ---------- */
@@ -191,8 +188,6 @@ input.invalid,select.invalid{border-color:#ff6b6b}
 .track-banners:not(:empty){padding:8px 0 6px;background:var(--bg)}
 .track-banner{position:relative;overflow:hidden;margin:0}
 .track-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,194,14,.28) 50%,transparent 70%);transform:translateX(-100%);animation:sweep 2.6s infinite}
-.track-banner.go{background:#0f2a14;border-color:#3ddc61;color:#3ddc61}
-.track-banner.go::after{background:linear-gradient(110deg,transparent 30%,rgba(61,220,97,.3) 50%,transparent 70%);animation-duration:1.6s}
 .track-banner .emo{display:inline-block;animation:hop 1.2s infinite}
 @keyframes sweep{to{transform:translateX(100%)}}
 @keyframes hop{50%{transform:translateY(-3px)}}
@@ -207,7 +202,7 @@ input.invalid,select.invalid{border-color:#ff6b6b}
 .pay:has(:checked) b{color:var(--yellow)}
 .mapwrap{position:relative;flex:1;min-height:0}
 .mapwrap #map{position:absolute;inset:0}
-.center-pin{position:absolute;left:50%;top:50%;width:36px;height:46px;margin:-46px 0 0 -18px;z-index:5;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}
+.center-pin{position:absolute;left:50%;top:50%;width:36px;height:46px;margin:-46px 0 0 -18px;z-index:1001;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}
 @media (prefers-reduced-motion:reduce){.track-banner::after,.track-banner .emo{animation:none}.sheet-body label.pay{transition:none}}
 
 /* Rodada 6 */

@@ -1,0 +1,8 @@
+# Espaço Burguer · delivery
+
+- `index.html` + `css/` + `js/`: cardápio do cliente (PWA). Dados do cardápio vêm do Supabase; `js/data.js` é só reserva.
+- `admin/`: app da cozinha e gestão (`seusite.com/admin/`).
+- `supabase/`: rode no SQL Editor, em ordem: 01, 02, 03, 04, 05.
+- Configurações: `js/api.js` (Supabase) e `js/data.js` (`STORE`: WhatsApp, coordenadas da loja, chave do Google Maps).
+- Testar local: `python3 -m http.server 8080` e abrir http://localhost:8080
+- Chave do Google: no Google Cloud, restrinja a "Sites" (seu domínio e http://localhost:8080/*) e só à Maps JavaScript API.

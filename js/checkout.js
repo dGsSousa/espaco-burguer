@@ -199,13 +199,13 @@ function showDone() {
 }
 
 /* ---- Mapa (Leaflet + OpenStreetMap, carregado só quando necessário) ---- */
-let map, marker, leafletReady;
+let map, leafletReady;
 function loadLeaflet() {
   leafletReady ??= new Promise((ok, fail) => {
-    const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" });
+    const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" });
     const cssDone = new Promise(r => { css.onload = r; css.onerror = r; });
-    const js = Object.assign(document.createElement("script"), { src: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" });
-    js.onload = () => { L.Icon.Default.imagePath = "https://unpkg.com/leaflet@1.9.4/dist/images/"; cssDone.then(ok); };
+    const js = Object.assign(document.createElement("script"), { src: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" });
+    js.onload = () => cssDone.then(ok);
     js.onerror = () => { leafletReady = null; fail(); };
     document.head.append(css, js);
   });
@@ -215,7 +215,7 @@ function loadLeaflet() {
 function loadGoogle() {
   window.gmapsReady ??= new Promise((ok, fail) => {
     window.__gm = ok;
-    window.gm_authFailure = () => { $("#mapMsg").textContent = "Chave do Google Maps inválida ou sem faturamento ativo."; };
+    window.gm_authFailure = () => { $("#mapMsg").textContent = "Google Maps recusou a chave: ative a Maps JavaScript API, o faturamento e inclua o endereço do site nas restrições da chave."; };
     const s = Object.assign(document.createElement("script"), { src: `https://maps.googleapis.com/maps/api/js?key=${STORE.googleKey}&callback=__gm` });
     s.onerror = () => { window.gmapsReady = null; fail(); };
     document.head.append(s);
@@ -231,10 +231,9 @@ function makeGoogleMap(start, zoom) {
     invalidateSize: () => google.maps.event.trigger(g, "resize")
   };
 }
-// Satélite + nomes de ruas. Padrão: Esri (sem chave). Para usar Mapbox, preencha STORE.mapboxToken em data.js
+// Reserva (sem chave do Google): satélite da Esri com nomes de ruas
 function satelliteLayers() {
   const esri = p => `https://services.arcgisonline.com/ArcGIS/rest/services/${p}/MapServer/tile/{z}/{y}/{x}`;
-  if (STORE.mapboxToken) return [L.tileLayer(`https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/512/{z}/{x}/{y}?access_token=${STORE.mapboxToken}`, { tileSize: 512, zoomOffset: -1, maxZoom: 19, attribution: "© Mapbox © OpenStreetMap" })];
   return [L.tileLayer(esri("World_Imagery"), { maxNativeZoom: 18, maxZoom: 19, attribution: "Imagens © Esri, Maxar, Earthstar Geographics" }),
           L.tileLayer(esri("Reference/World_Transportation"), { maxNativeZoom: 18, maxZoom: 19 })];
 }
@@ -243,6 +242,7 @@ function setMapInfo() {
   $("#mapInfo").innerHTML = c ? `📍 Local marcado no mapa · <a href="${mapsLink(c)}" target="_blank" rel="noopener" style="color:var(--yellow)">ver</a>` : "Toque no pin para marcar o ponto exato da entrega (opcional).";
 }
 function locate() {
+  if (!map) return;
   navigator.geolocation?.getCurrentPosition(
     p => { const ll = [p.coords.latitude, p.coords.longitude]; map.setView(ll, 18); $("#mapMsg").textContent = "Arraste o mapa até o ponto exato."; },
     () => ($("#mapMsg").textContent = "Sem acesso ao GPS. Arraste o mapa até o local da entrega."),
