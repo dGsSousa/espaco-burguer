@@ -6,3 +6,5 @@
 - Configurações: `js/api.js` (Supabase) e `js/data.js` (`STORE`: WhatsApp, coordenadas da loja, chave do Google Maps).
 - Testar local: `python3 -m http.server 8080` e abrir http://localhost:8080
 - Chave do Google: no Google Cloud, restrinja a "Sites" (seu domínio e http://localhost:8080/*) e só à Maps JavaScript API.
+- `entrega/`: app do motoboy (`seusite.com/entrega/`). Crie o usuário em Authentication > Users e rode no SQL Editor:
+  `insert into staff (user_id, role) values ('UUID-DO-USUARIO', 'courier');`
