@@ -1,5 +1,15 @@
 // Painel único: Etapa 1 (sacola) -> Etapa 2 (dados, entrega e pagamento) -> confirmação
 const sheet = $("#sheet"), sBody = $("#sheetBody"), sFoot = $("#sheetFoot"), sTitle = $("#sheetTitle"), sBack = $("#sheetBack");
+const sheetPanel = sheet.querySelector(".panel"), progressEls = document.querySelectorAll("#sheetProgress i");
+let sheetReturn = null, curStep = 0;
+function setStep(n) {
+  if (n === curStep) return;
+  curStep = n;
+  progressEls.forEach((el, i) => el.classList.toggle("on", i < n));
+  const bar = progressEls[0]?.parentElement; // acompanhamento/“Meus Pedidos” não fazem parte das 3 etapas
+  if (bar) bar.hidden = n === 0;
+}
+function stepAnim() { [sBody, sFoot].forEach(el => { el.classList.remove("step-in"); void el.offsetWidth; el.classList.add("step-in"); }); }
 const PIX_DEMO = "00020126580014br.gov.bcb.pix0136EXEMPLO-DE-CODIGO-PIX-SERA-GERADO-PELO-PROVEDOR5204000053039865802BR";
 const order = { name: "", phone: "", bairro: "", street: "", number: "", comp: "", note: "", coords: null, remember: false, pay: "", cardType: "Crédito", change: "", noChange: false };
 try { const s = JSON.parse(localStorage.getItem("customer")); if (s) { delete s.note; Object.assign(order, s); order.remember = true; } } catch (e) {}
@@ -26,8 +36,17 @@ const maskMoney = v => { const d = v.replace(/\D/g, "").slice(0, 7); return d ? 
 const moneyToNumber = s => (+String(s).replace(/\D/g, "")) / 100;
 
 /* ---- Abrir / fechar ---- */
-function openSheet() { sheet.classList.add("open"); document.body.style.overflow = "hidden"; showBag(); sBody.scrollTop = 0; }
-function closeSheet() { sheet.classList.remove("open"); $("#mapView").hidden = true; document.body.style.overflow = ""; }
+function openSheet() {
+  sheetReturn = document.activeElement;
+  sheet.classList.add("open"); document.body.style.overflow = "hidden";
+  showBag(); sBody.scrollTop = 0;
+  sheetPanel?.focus({ preventScroll: true });
+}
+function closeSheet() {
+  if (!sheet.classList.contains("open")) return;
+  sheet.classList.remove("open"); $("#mapView").hidden = true; document.body.style.overflow = "";
+  sheetReturn?.focus?.({ preventScroll: true }); sheetReturn = null;
+}
 $("#cartBar").onclick = openSheet;
 $("#sheetClose").onclick = closeSheet;
 sBack.onclick = () => { showBag(); sBody.scrollTop = 0; };
@@ -35,7 +54,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && sheet.clas
 sheet.addEventListener("click", e => {
   const t = e.target, q = t.closest("[data-q]");
   if (t === sheet || t.closest("[data-close]")) return closeSheet();
-  if (q) { changeQty(q.dataset.id, +q.dataset.q); return showBag(); }
+  if (q) return updateBagQty(q.dataset.id, +q.dataset.q);
   if (t.closest("#goCheckout")) showCheckout();
   if (t.closest("#applyCoupon")) applyCoupon();
   if (t.closest("#mapBtn")) openMap();
@@ -45,25 +64,48 @@ sheet.addEventListener("click", e => {
 });
 
 /* ---- Etapa 1: sacola ---- */
-function showBag() {
+function renderBagFoot(hasLines) {
+  sFoot.innerHTML = `<div class="tot"><span>Subtotal dos itens</span><b class="green">${brl(subtotal())}</b></div>
+    <button class="cta" id="goCheckout" type="button" ${hasLines ? "" : "disabled"}>Continuar <span aria-hidden="true">→</span></button>`;
+}
+// Atualiza só a linha alterada e o rodapé (sem redesenhar a sacola inteira: mantém rolagem e evita "pulos")
+function updateBagQty(key, delta) {
+  changeQty(key, delta);
+  const line = [...sBody.querySelectorAll(".line")].find(x => x.dataset.line === key);
+  if (cart[key] && line) {
+    const l = cartLines().find(x => x.key === key);
+    line.querySelector(".qty-n").textContent = cart[key].qty;
+    const price = line.querySelector(".lprice");
+    price.textContent = brl(l.unit * cart[key].qty);
+    price.classList.remove("pulse"); void price.offsetWidth; price.classList.add("pulse");
+    renderBagFoot(true);
+  } else {
+    const top = sBody.scrollTop;
+    showBag(false);
+    sBody.scrollTop = top;
+  }
+}
+function showBag(animate = true) {
+  setStep(1);
   sTitle.textContent = "Sua sacola"; sBack.hidden = true;
   const lines = cartLines();
   sBody.innerHTML = lines.length
     ? `<p class="hint">Revise os itens antes de continuar.</p>` + lines.map(({ key, item: i, qty, addons, unit, note }) => { const img = safeUrl(i.img); return `
-      <div class="line">
+      <div class="line" data-line="${esc(key)}">
         <div class="lthumb" ${img ? `style="background-image:url(${esc(img)})"` : ""}>${img ? "" : esc(i.emoji || "🍔")}</div>
         <div class="linfo"><b>${esc(i.name)}</b><small>${addons.length ? addons.map(a => "+ " + esc(a.name)).join(", ") + " · " : ""}${brl(unit)} cada</small>${note ? `<small class="item-note">📝 ${esc(note)}</small>` : ""}
-          <div class="qty"><button data-q="-1" data-id="${esc(key)}" aria-label="Diminuir">−</button><span>${qty}</span><button data-q="1" data-id="${esc(key)}" aria-label="Aumentar">+</button></div></div>
+          <div class="qty"><button type="button" data-q="-1" data-id="${esc(key)}" aria-label="Diminuir quantidade de ${esc(i.name)}">−</button><span class="qty-n">${qty}</span><button type="button" data-q="1" data-id="${esc(key)}" aria-label="Aumentar quantidade de ${esc(i.name)}">+</button></div></div>
         <b class="lprice">${brl(unit * qty)}</b>
-      </div>`; }).join("") + `<button class="ghost" data-close>+ Adicionar mais itens</button>`
-    : `<p class="empty">Sua sacola está vazia.</p><button class="ghost" data-close>Ver cardápio</button>`;
-  sFoot.innerHTML = `<div class="tot"><span>Subtotal dos itens</span><b class="green">${brl(subtotal())}</b></div>
-    <button class="cta" id="goCheckout" ${lines.length ? "" : "disabled"}>Continuar →</button>`;
+      </div>`; }).join("") + `<button class="ghost" data-close type="button">+ Adicionar mais itens</button>`
+    : `<p class="empty">Sua sacola está vazia.</p><button class="ghost" data-close type="button">Ver cardápio</button>`;
+  renderBagFoot(lines.length > 0);
+  if (animate) stepAnim();
 }
 
 /* ---- Etapa 2: dados, entrega e pagamento ---- */
 const FIELDS = { "f-name": "name", "f-phone": "phone", "f-bairro": "bairro", "f-street": "street", "f-number": "number", "f-comp": "comp", "f-note": "note" };
 function showCheckout() {
+  setStep(2);
   sTitle.textContent = "Entrega e pagamento"; sBack.hidden = false; sBack.onclick = () => { showBag(); sBody.scrollTop = 0; };
   sBody.innerHTML = `
     <section class="grp"><h3>👤 Seus dados</h3>
@@ -101,6 +143,7 @@ function showCheckout() {
   $("#f-coupon").value = appliedCoupon?.code || "";
   renderPayExtra(); renderCoupon(); setMapInfo(); renderTotals(); revalidateCoupon();
   sBody.scrollTop = 0; // a etapa 2 sempre começa em "Nome completo"
+  stepAnim();
 }
 function renderCoupon() {
   const msg = $("#couponMsg"); if (!msg) return;
@@ -149,11 +192,11 @@ function renderTotals() {
     ${d > 0 ? `<div class="tot small"><span>Desconto (${esc(appliedCoupon.code)})</span><span>- ${brl(d)}</span></div>` : ""}
     <div class="tot"><span>Total</span><b class="green">${brl(totalOf())}</b></div>
     <p class="err" id="err" role="alert"></p>
-    <button class="cta" id="confirm">Confirmar pedido</button>`;
+    <button class="cta" id="confirm" type="button">Confirmar pedido</button>`;
 }
 sBody.addEventListener("input", e => {
   const t = e.target;
-  sBody.querySelector(`.field-err[data-for="${t.id || t.name}"]`)?.remove(); t.classList.remove("invalid");
+  sBody.querySelector(`.field-err[data-for="${t.id || t.name}"]`)?.remove(); t.classList.remove("invalid"); t.removeAttribute?.("aria-invalid");
   if (t.id === "f-phone") t.value = maskPhone(t.value);
   if (t.id === "f-number") t.value = t.value.replace(/[^\dA-Za-z]/g, "").toUpperCase().slice(0, 6);
   if (FIELDS[t.id]) order[FIELDS[t.id]] = t.value;
@@ -162,7 +205,7 @@ sBody.addEventListener("input", e => {
   if (t.id === "f-coupon") $("#couponMsg").textContent = "";
   if (t.id === "f-change") { t.value = maskMoney(t.value); order.change = t.value; }
   if (t.id === "f-noChange") { order.noChange = t.checked; if (t.checked) order.change = ""; renderPayExtra(); }
-  if (t.name === "pay") { order.pay = t.value; renderPayExtra(); $("#payExtra").scrollIntoView({ behavior: "smooth", block: "center" }); }
+  if (t.name === "pay") { order.pay = t.value; renderPayExtra(); $("#payExtra").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
   if (t.name === "card") order.cardType = t.value;
 });
 
@@ -181,10 +224,11 @@ function validate() {
 function showErrors(errs) {
   document.querySelectorAll(".field-err").forEach(x => x.remove());
   document.querySelectorAll(".invalid").forEach(x => x.classList.remove("invalid"));
+  document.querySelectorAll("[aria-invalid]").forEach(x => x.removeAttribute("aria-invalid"));
   errs.forEach(([id, msg]) => {
     const input = $("#" + id), m = document.createElement("small");
     m.className = "field-err"; m.dataset.for = id; m.textContent = msg;
-    input?.classList.add("invalid");
+    input?.classList.add("invalid"); input?.setAttribute("aria-invalid", "true");
     if (id === "pay") $(".pays").after(m);
     else if (id === "f-street") input.closest(".row2").after(m);
     else input.closest("label").append(m);
@@ -235,16 +279,18 @@ async function confirmOrder() {
   showDone();
 }
 function showDone() {
+  setStep(3);
   sTitle.textContent = "Pedido confirmado"; sBack.hidden = true; sBody.scrollTop = 0;
   const summary = buildSummary();
   sBody.innerHTML = `<p class="hint">Resumo do pedido</p><pre class="summary" id="sum"></pre>` + (order.pay === "pix"
-    ? `<div class="pix"><b>Pague com Pix</b><code>${PIX_DEMO}</code><button class="ghost" id="copyPix">Copiar código</button>
+    ? `<div class="pix"><b>Pague com Pix</b><code>${PIX_DEMO}</code><button class="ghost" id="copyPix" type="button">Copiar código</button>
        <small>Código de exemplo: o real será gerado pelo provedor de Pix quando o backend estiver pronto.</small></div>` : "");
   $("#sum").textContent = summary.replace(/\*/g, "");
   // Com o backend ligado o pedido já foi para a cozinha; sem ele, segue para o WhatsApp da loja
   if (sentOrder) { sTitle.textContent = "Pedido recebido"; try { localStorage.setItem("lastOrder", sentOrder.token); } catch (e) {} }
   sFoot.innerHTML = (sentOrder ? "" : `<a class="cta" target="_blank" rel="noopener" href="https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(summary)}">Enviar pedido pelo WhatsApp</a>`)
-    + `<button class="ghost" id="finish">Voltar ao cardápio</button>`;
+    + `<button class="ghost" id="finish" type="button">Voltar ao cardápio</button>`;
+  stepAnim();
 }
 
 /* ---- Mapa (Leaflet + OpenStreetMap, carregado só quando necessário) ---- */

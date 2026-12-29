@@ -39,22 +39,29 @@ const cartLines = () => Object.entries(cart).map(([key, l]) => {
 const subtotal = () => cartLines().reduce((s, l) => s + l.unit * l.qty, 0);
 
 function updateBadge() {
-  const count = Object.values(cart).reduce((a, l) => a + l.qty, 0);
-  $("#cartBar").hidden = count === 0;
-  $("#cbCount").textContent = count;
+  const count = Object.values(cart).reduce((a, l) => a + l.qty, 0), bar = $("#cartBar"), badge = $("#cbCount");
+  const wasHidden = bar.hidden;
+  bar.hidden = count === 0;
+  badge.textContent = count;
   $("#cbTotal").textContent = brl(subtotal());
+  bar.setAttribute("aria-label", count ? `Ver sacola: ${count} ${count === 1 ? "item" : "itens"}, total ${brl(subtotal())}` : "Ver sacola");
   document.body.classList.toggle("has-cart", count > 0);
+  if (!count) return;
+  // micro-interações: contador "pula" e a barra entra deslizando quando aparece
+  badge.classList.remove("pop"); void badge.offsetWidth; badge.classList.add("pop");
+  if (wasHidden) { bar.classList.remove("in"); void bar.offsetWidth; bar.classList.add("in"); }
 }
-// Feedback ao adicionar: a barra "pulsa" e aparece um aviso rápido
-function feedback() {
+// Feedback ao adicionar: a barra "pulsa" e o aviso mostra o nome do item
+function feedback(name) {
   const bar = $("#cartBar"), toast = $("#toast");
   bar.classList.remove("bump"); void bar.offsetWidth; bar.classList.add("bump");
+  toast.textContent = name ? `✓ ${name} na sacola` : "Adicionado à sacola";
   toast.classList.add("show");
   clearTimeout(feedback.t);
-  feedback.t = setTimeout(() => toast.classList.remove("show"), 1300);
+  feedback.t = setTimeout(() => toast.classList.remove("show"), 1600);
 }
 // Botões "+" dos cards e botão de preço do carrossel (adição rápida, sem adicionais)
 document.addEventListener("click", e => {
   const btn = e.target.closest(".add[data-id], .price[data-id]");
-  if (btn && STORE.isOpen !== false) { addToCart(btn.dataset.id); feedback(); }
+  if (btn && STORE.isOpen !== false) { addToCart(btn.dataset.id); feedback(ITEMS[btn.dataset.id]?.name); }
 });

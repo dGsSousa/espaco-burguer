@@ -1,6 +1,6 @@
 // Modal do produto: foto maior, descrição, adicionais (só hambúrgueres) e quantidade
 const pm = $("#pmodal"), pmBody = $("#pmBody"), pmFoot = $("#pmFoot");
-let cur = null;
+let cur = null, pmReturn = null;
 const pmUnit = () => cur.p.price + [...cur.add].reduce((s, a) => s + ADDONS[a].price, 0);
 
 function openProduct(id) {
@@ -13,25 +13,37 @@ function openProduct(id) {
     + (extras ? `<h3>ADICIONAIS</h3>` + ADDON_LIST.map(a => `<label class="addon"><input type="checkbox" value="${esc(a.id)}"><span>${esc(a.name)}</span><b>+ ${brl(a.price)}</b></label>`).join("") : "")
     + `<label class="obs">Observação do item (opcional)<textarea id="pmNote" maxlength="140" rows="2" placeholder="Ex.: sem cebola, ponto da carne…"></textarea></label>`;
   pmBody.scrollTop = 0; renderPmFoot();
+  pmReturn = document.activeElement;
   pm.classList.add("open"); document.body.style.overflow = "hidden";
+  pm.querySelector(".panel")?.focus({ preventScroll: true });
 }
 function renderPmFoot() {
   if (STORE.isOpen === false) { pmFoot.innerHTML = `<p class="hint">Loja fechada no momento: só é possível visualizar.</p>`; return; }
-  pmFoot.innerHTML = `<div class="qty"><button data-pq="-1" aria-label="Diminuir">−</button><span>${cur.qty}</span><button data-pq="1" aria-label="Aumentar">+</button></div>
-    <button class="cta" id="pmAdd">Adicionar · ${brl(pmUnit() * cur.qty)}</button>`;
+  pmFoot.innerHTML = `<div class="qty"><button type="button" data-pq="-1" aria-label="Diminuir quantidade">−</button><span>${cur.qty}</span><button type="button" data-pq="1" aria-label="Aumentar quantidade">+</button></div>
+    <button class="cta" id="pmAdd" type="button">Adicionar · ${brl(pmUnit() * cur.qty)}</button>`;
 }
-function closeProduct() { pm.classList.remove("open"); document.body.style.overflow = ""; }
+function closeProduct() {
+  if (!pm.classList.contains("open")) return;
+  pm.classList.remove("open"); document.body.style.overflow = "";
+  pmReturn?.focus?.({ preventScroll: true }); pmReturn = null;
+}
 
 $("#menu").addEventListener("click", e => {
   if (e.target.closest(".add")) return; // o "+" continua sendo adição rápida
   const c = e.target.closest(".card[data-pid]");
   if (c) openProduct(c.dataset.pid);
 });
+// Teclado: Enter/Espaço no card (quando o foco está no próprio card) abre os detalhes
+$("#menu").addEventListener("keydown", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const c = e.target.closest(".card[data-pid]");
+  if (c && e.target === c) { e.preventDefault(); openProduct(c.dataset.pid); }
+});
 pm.addEventListener("click", e => {
   const t = e.target, q = t.closest("[data-pq]");
   if (t === pm || t.closest("#pmClose")) return closeProduct();
   if (q) { cur.qty = Math.min(50, Math.max(1, cur.qty + +q.dataset.pq)); renderPmFoot(); }
-  if (t.closest("#pmAdd")) { addToCart(cur.p.id, [...cur.add], cur.qty, cur.note); closeProduct(); feedback(); }
+  if (t.closest("#pmAdd")) { const name = cur.p.name; addToCart(cur.p.id, [...cur.add], cur.qty, cur.note); closeProduct(); feedback(name); }
 });
 pmBody.addEventListener("input", e => {
   if (e.target.id === "pmNote") { cur.note = e.target.value; return; }

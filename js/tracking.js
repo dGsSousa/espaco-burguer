@@ -54,6 +54,7 @@ function renderMyOrders() {
 }
 function showMyOrders() {
   clearTimeout(pollTimer);
+  setStep(0);
   sheet.classList.add("open"); document.body.style.overflow = "hidden";
   sTitle.textContent = "Meus Pedidos"; sBack.hidden = true;
   sBody.innerHTML = `<div id="myOrders"></div>`; renderMyOrders(); sBody.scrollTop = 0;
@@ -74,6 +75,7 @@ function renderTracking(box, s, token) {
 }
 function showTracking(token) {
   clearTimeout(pollTimer);
+  setStep(0);
   sheet.classList.add("open"); document.body.style.overflow = "hidden";
   sTitle.textContent = "Acompanhar pedido"; sBack.hidden = Object.keys(statuses).length < 2; sBack.onclick = showMyOrders;
   sBody.innerHTML = `<div id="trackBox"><p class="hint">Carregando…</p></div>`; sBody.scrollTop = 0;

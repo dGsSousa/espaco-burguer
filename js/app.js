@@ -13,37 +13,53 @@ function renderCarousel() {
   $("#slides").innerHTML = COMBOS.map(c => `
     <div class="slide" style="${slideBg(safeUrl(c.img), c.bg)}">
       <small>● DESTAQUE</small><h2>${esc(c.name)}</h2><p>${esc(c.desc)}</p>
-      <button class="price" data-id="${esc(c.id)}">${brl(c.price)} →</button>
+      <button class="price" type="button" data-id="${esc(c.id)}">${brl(c.price)} →</button>
     </div>`).join("");
-  $("#dots").innerHTML = COMBOS.map((_, i) => `<i data-i="${i}"></i>`).join("");
+  $("#dots").innerHTML = COMBOS.map((c, i) => `<button type="button" class="dot" data-i="${i}" aria-label="Ver combo ${i + 1}: ${esc(c.name)}"></button>`).join("");
   go(0);
 }
 function go(i) {
   if (!COMBOS.length) return;
   idx = (i + COMBOS.length) % COMBOS.length;
-  $("#slides").style.transform = `translateX(-${idx * 100}%)`;
-  document.querySelectorAll("#dots i").forEach((d, n) => d.classList.toggle("on", n === idx));
+  const slidesEl = $("#slides");
+  slidesEl.style.transform = `translateX(-${idx * 100}%)`;
+  [...slidesEl.children].forEach((s, n) => s.setAttribute("aria-hidden", n === idx ? "false" : "true"));
+  document.querySelectorAll("#dots [data-i]").forEach((d, n) => {
+    d.classList.toggle("on", n === idx);
+    if (n === idx) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current");
+  });
 }
-function play() { clearInterval(timer); if (COMBOS.length > 1) timer = setInterval(() => go(idx + 1), 4000); }
+function play() { clearInterval(timer); if (COMBOS.length > 1 && !document.hidden) timer = setInterval(() => go(idx + 1), 4500); }
 function manual(i) { go(i); play(); }
 
 $("#prev").onclick = () => manual(idx - 1);
 $("#next").onclick = () => manual(idx + 1);
-$("#dots").onclick = e => { if (e.target.dataset.i) manual(+e.target.dataset.i); };
+$("#dots").onclick = e => { const d = e.target.closest("[data-i]"); if (d) manual(+d.dataset.i); };
 let startX = 0; // deslizar com o dedo
-$("#carousel").addEventListener("touchstart", e => (startX = e.touches[0].clientX), { passive: true });
-$("#carousel").addEventListener("touchend", e => {
+const carouselEl = $("#carousel");
+carouselEl.addEventListener("touchstart", e => (startX = e.touches[0].clientX), { passive: true });
+carouselEl.addEventListener("touchend", e => {
   const dx = e.changedTouches[0].clientX - startX;
   if (Math.abs(dx) > 40) manual(idx + (dx < 0 ? 1 : -1));
+});
+// Pausa o avanço automático enquanto o mouse está em cima, o foco está no carrossel ou a aba está oculta
+carouselEl.addEventListener("mouseenter", () => clearInterval(timer));
+carouselEl.addEventListener("mouseleave", () => play());
+carouselEl.addEventListener("focusin", () => clearInterval(timer));
+carouselEl.addEventListener("focusout", () => play());
+document.addEventListener("visibilitychange", () => (document.hidden ? clearInterval(timer) : play()));
+carouselEl.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") { e.preventDefault(); manual(idx - 1); }
+  if (e.key === "ArrowRight") { e.preventDefault(); manual(idx + 1); }
 });
 
 /* ---------- Categorias + cardápio ---------- */
 let sections = [];
 const card = p => { const img = safeUrl(p.img); return `
-  <article class="card${p.available === false ? " soldout" : ""}" data-pid="${esc(p.id)}">
+  <article class="card${p.available === false ? " soldout" : ""}" data-pid="${esc(p.id)}"${p.available === false ? "" : ' tabindex="0"'}>
     <div class="thumb" ${img ? `style="background-image:url(${esc(img)})"` : ""}>${img ? "" : esc(p.emoji || "🍔")}</div>
     <h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p>
-    <div class="row"><b>${brl(p.price)}</b>${p.available === false ? `<span class="sold">Esgotado</span>` : `<button class="add" data-id="${esc(p.id)}" aria-label="Adicionar ${esc(p.name)}">+</button>`}</div>
+    <div class="row"><b>${brl(p.price)}</b>${p.available === false ? `<span class="sold">Esgotado</span>` : `<button class="add" type="button" data-id="${esc(p.id)}" aria-label="Adicionar ${esc(p.name)}">+</button>`}</div>
   </article>`; };
 
 function renderMenu(filter = "") {
@@ -62,16 +78,25 @@ function renderMenu(filter = "") {
 
 function renderCats() {
   const all = [{ id: "todas", name: "Todas" }, ...CATEGORIES];
-  $("#cats").innerHTML = all.map(c => `<button class="chip" data-cat="${esc(c.id)}">${esc(c.name)}</button>`).join("");
+  $("#cats").innerHTML = all.map(c => `<button class="chip" type="button" data-cat="${esc(c.id)}" aria-pressed="false">${esc(c.name)}</button>`).join("");
+  fitCats();
 }
+// Altura real da barra sticky: mantém o scroll-margin-top das seções sempre alinhado (com ou sem faixa de pedido no topo)
+function fitCats() {
+  const h = $("#cats").offsetHeight;
+  if (h) document.documentElement.style.setProperty("--cats-h", h + "px");
+}
+addEventListener("resize", fitCats);
 let activeId = "", locked = false, lockTimer, picked = null;
 function setActive(id) {
   document.querySelectorAll(".chip").forEach(ch => {
     const on = ch.dataset.cat === id;
     ch.classList.toggle("on", on);
+    ch.setAttribute("aria-pressed", on ? "true" : "false");
     if (on && activeId !== id) { // centraliza o chip só dentro da barra (não mexe na rolagem da página)
       const bar = $("#cats");
-      bar.scrollTo({ left: ch.offsetLeft - (bar.clientWidth - ch.offsetWidth) / 2, behavior: "smooth" });
+      const left = ch.offsetLeft - (bar.clientWidth - ch.offsetWidth) / 2;
+      bar.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
     }
   });
   activeId = id;
@@ -122,7 +147,7 @@ function renderStatus() {
   document.body.classList.toggle("is-closed", !open);
   el.querySelector("span").textContent = open ? "Aberto" : "Fechado";
 }
-function renderAll() { renderStatus(); renderCarousel(); play(); renderCats(); renderMenu($("#search").value); updateBadge(); }
+function renderAll() { renderStatus(); renderCarousel(); play(); renderCats(); renderMenu($("#search").value); fitCats(); updateBadge(); }
 
 // Busca o cardápio no banco; devolve true se algo mudou desde a última vez
 async function syncMenu() {

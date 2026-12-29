@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0b10">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Espaço Burguer · hambúrgueres, combos e delivery espacial. Monte sua sacola, escolha a forma de pagamento e acompanhe seu pedido.">
   <title>Espaço Burguer</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
@@ -15,60 +17,63 @@
     <div class="track-banners" id="trackBanners"></div>
     <header class="header">
       <div class="brand">
-        <img class="logo" width="44" height="44" src="img/logo.png" alt="" onerror="this.remove()">
+        <img class="logo" width="44" height="44" src="img/logo.png" alt="Logo Espaço Burguer" onerror="this.remove()">
         <div><h1>Espaço Burguer</h1><small>DELIVERY ESPACIAL</small></div>
       </div>
-      <div class="open-status" id="openStatus" role="status" hidden><i></i><span>Aberto</span></div>
+      <div class="open-status" id="openStatus" role="status" aria-live="polite" hidden><i aria-hidden="true"></i><span>Aberto</span></div>
     </header>
 
-    <p class="closed" id="closed" hidden>🔒 Estamos fechados no momento. Volte mais tarde!</p>
+    <p class="closed" id="closed" role="status" hidden>🔒 Estamos fechados no momento. Volte mais tarde!</p>
 
-    <label class="search">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="search" type="search" placeholder="Buscar no cardápio">
-    </label>
+    <div class="search" role="search">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search" type="search" placeholder="Buscar no cardápio" aria-label="Buscar no cardápio" autocomplete="off" enterkeyhint="search">
+    </div>
 
-    <section class="carousel" id="carousel" aria-label="Combos em destaque">
+    <section class="carousel" id="carousel" aria-label="Combos em destaque" aria-roledescription="carrossel">
       <div class="slides" id="slides"></div>
-      <button class="arrow prev" id="prev" aria-label="Combo anterior"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
-      <button class="arrow next" id="next" aria-label="Próximo combo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
-      <div class="dots" id="dots"></div>
+      <button class="arrow prev" id="prev" type="button" aria-label="Combo anterior"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button class="arrow next" id="next" type="button" aria-label="Próximo combo"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+      <div class="dots" id="dots" role="group" aria-label="Escolher combo em destaque"></div>
     </section>
 
-    <nav class="cats" id="cats" aria-label="Categorias"></nav>
+    <nav class="cats" id="cats" aria-label="Categorias do cardápio"></nav>
     <main id="menu"></main>
   </div>
 
-  <button class="cartbar" id="cartBar" hidden aria-label="Ver sacola">
+  <button class="cartbar" id="cartBar" type="button" hidden aria-label="Ver sacola">
     <span class="cb-count" id="cbCount">0</span><span class="cb-label">Ver sacola</span><b id="cbTotal">R$ 0,00</b>
   </button>
-  <div class="toast" id="toast" role="status">Adicionado à sacola</div>
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">Adicionado à sacola</div>
 
   <div class="overlay" id="pmodal">
-    <div class="panel pm" role="dialog" aria-modal="true" aria-label="Detalhes do produto">
-      <button class="icon-btn pm-close" id="pmClose" aria-label="Fechar">✕</button>
+    <div class="panel pm" role="dialog" aria-modal="true" aria-label="Detalhes do produto" tabindex="-1">
+      <span class="grabber" aria-hidden="true"></span>
+      <button class="icon-btn pm-close" id="pmClose" type="button" aria-label="Fechar detalhes do produto">✕</button>
       <div class="sheet-body" id="pmBody"></div>
       <div class="sheet-foot" id="pmFoot"></div>
     </div>
   </div>
 
   <div class="overlay" id="sheet">
-    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
+      <span class="grabber" aria-hidden="true"></span>
+      <div class="sheet-progress" id="sheetProgress" aria-hidden="true" hidden><i></i><i></i><i></i></div>
       <div class="sheet-head">
-        <button class="icon-btn" id="sheetBack" aria-label="Voltar" hidden>‹</button>
+        <button class="icon-btn" id="sheetBack" type="button" aria-label="Voltar" hidden>‹</button>
         <h2 id="sheetTitle"></h2>
-        <button class="icon-btn" id="sheetClose" aria-label="Fechar">✕</button>
+        <button class="icon-btn" id="sheetClose" type="button" aria-label="Fechar painel">✕</button>
       </div>
       <div class="sheet-body" id="sheetBody"></div>
       <div class="sheet-foot" id="sheetFoot"></div>
       <div class="mapview" id="mapView" hidden>
-        <div class="sheet-head"><button class="icon-btn" id="mapBack" aria-label="Voltar">‹</button><h2>Marque o local da entrega</h2></div>
+        <div class="sheet-head"><button class="icon-btn" id="mapBack" type="button" aria-label="Voltar para o endereço">‹</button><h2>Marque o local da entrega</h2></div>
         <div class="mapwrap">
           <div id="map"></div>
           <svg class="center-pin" viewBox="0 0 36 46" aria-hidden="true"><path d="M18 45C18 45 3 28 3 17a15 15 0 0 1 30 0c0 11-15 28-15 28z" fill="#ffc20e" stroke="#000" stroke-width="2"/><circle cx="18" cy="17" r="5.5" fill="#000"/></svg>
         </div>
         <p class="hint" id="mapMsg">Arraste o mapa até o ponto exato: o pin fica fixo no centro.</p>
-        <div class="sheet-foot"><button class="ghost" id="mapGps">Usar minha localização</button><button class="cta" id="mapOk">Confirmar local</button></div>
+        <div class="sheet-foot"><button class="ghost" id="mapGps" type="button">Usar minha localização</button><button class="cta" id="mapOk" type="button">Confirmar local</button></div>
       </div>
     </div>
   </div>
