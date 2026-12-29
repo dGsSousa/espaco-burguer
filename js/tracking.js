@@ -9,6 +9,7 @@ const MESSAGES = {
   cancelled: "Este pedido foi cancelado. Se tiver dúvidas, fale com a loja."
 };
 const FINISHED = ["delivered", "cancelled"];
+const dismissOnClose = new Set(); // pedidos finalizados vistos pelo cliente: saem da faixa ao fechar o painel
 let pollTimer;
 const statuses = {}; // pedidos em andamento deste aparelho: código -> último status
 const trackLink = tk => `${location.origin}${location.pathname}?pedido=${tk}`;
@@ -22,14 +23,26 @@ const addOrder = tk => setOrders(getOrders().filter(x => x !== tk).concat(tk));
 const dropOrder = tk => setOrders(getOrders().filter(x => x !== tk));
 const fitBanners = () => document.documentElement.style.setProperty("--banner-h", $("#trackBanners").offsetHeight + "px");
 
-function track(s, tk) { if (!s || FINISHED.includes(s.status)) { delete statuses[tk]; dropOrder(tk); } else statuses[tk] = s; }
-const bannerBtn = (cls, attr, text) => `<button class="track-banner st-${cls}" ${attr}><span><span class="emo">🛵</span> ${text}</span><span>›</span></button>`;
+// Mantém o pedido na faixa mesmo depois de finalizado; só some se o servidor não o encontrar
+// ou quando o cliente abre o acompanhamento e fecha o painel por conta própria.
+function track(s, tk) {
+  if (!s) { delete statuses[tk]; dropOrder(tk); return; }
+  statuses[tk] = s;
+}
+function dismissFinishedOrders() {
+  if (!dismissOnClose.size) return;
+  dismissOnClose.forEach(tk => { delete statuses[tk]; dropOrder(tk); });
+  dismissOnClose.clear();
+  renderBanners();
+}
+const BANNER_EMOJI = { awaiting_payment: "⏳", received: "📥", preparing: "👨‍🍳", out_for_delivery: "🛵", delivered: "✅", cancelled: "⚠️" };
+const bannerBtn = (cls, attr, text) => `<button class="track-banner st-${cls}" type="button" ${attr}><span><span class="emo" aria-hidden="true">${BANNER_EMOJI[cls] || "🛵"}</span> ${text}</span><span aria-hidden="true">›</span></button>`;
 function renderBanners() {
   const box = $("#trackBanners"), list = Object.entries(statuses);
   let html = "";
   if (list.length === 1) html = bannerBtn(list[0][1].status, `data-token="${list[0][0]}"`, `Seu pedido · ${LABELS[list[0][1].status]}`);
   else if (list.length > 1) {
-    const top = ["out_for_delivery", "preparing", "received", "awaiting_payment"].find(k => list.some(([, s]) => s.status === k));
+    const top = ["out_for_delivery", "preparing", "received", "awaiting_payment", "delivered", "cancelled"].find(k => list.some(([, s]) => s.status === k));
     html = bannerBtn(top, "data-all", `Meus Pedidos (${list.length})`);
   }
   if (box.dataset.h !== html) { box.innerHTML = html; box.dataset.h = html; }
@@ -42,23 +55,28 @@ $("#trackBanners").onclick = e => {
 };
 const updateBanner = (s, tk) => { track(s, tk); renderBanners(); };
 async function refreshBanners() {
-  await Promise.all(getOrders().map(async tk => { try { track(await getOrderStatus(tk), tk); } catch (e) {} }));
+  await Promise.all(getOrders().map(async tk => {
+    const cur = statuses[tk];
+    if (cur && FINISHED.includes(cur.status)) return; // status final não muda mais; não precisa consultar
+    try { track(await getOrderStatus(tk), tk); } catch (e) {}
+  }));
   renderBanners();
 }
 
 // Lista de todos os pedidos
 function renderMyOrders() {
   $("#myOrders").innerHTML = Object.entries(statuses).map(([tk, s]) =>
-    `<button class="myo st-${s.status}" data-token="${tk}"><b>${LABELS[s.status]}</b><small>desde as ${since(s)} · ${brl(s.total)}</small><span>›</span></button>`).join("")
+    `<button class="myo st-${s.status}" type="button" data-token="${tk}"><b>${esc(LABELS[s.status])}</b><small>desde as ${since(s)} · ${brl(s.total)}</small><span aria-hidden="true">›</span></button>`).join("")
     || `<p class="hint">Nenhum pedido em andamento.</p>`;
 }
 function showMyOrders() {
   clearTimeout(pollTimer);
   setStep(0);
+  Object.entries(statuses).forEach(([tk, s]) => { if (FINISHED.includes(s.status)) dismissOnClose.add(tk); }); // status final já visível na lista
   sheet.classList.add("open"); document.body.style.overflow = "hidden";
   sTitle.textContent = "Meus Pedidos"; sBack.hidden = true;
   sBody.innerHTML = `<div id="myOrders"></div>`; renderMyOrders(); sBody.scrollTop = 0;
-  sFoot.innerHTML = `<button class="cta" data-close>Voltar ao cardápio</button>`;
+  sFoot.innerHTML = `<button class="cta" data-close type="button">Voltar ao cardápio</button>`;
 }
 
 // Detalhe de um pedido, com o horário de cada etapa
@@ -66,6 +84,7 @@ function renderTracking(box, s, token) {
   updateBanner(s, token);
   sBack.hidden = Object.keys(statuses).length < 2;
   if (!s) { box.innerHTML = `<p class="track-msg">Pedido não encontrado.</p>`; return; }
+  if (FINISHED.includes(s.status)) dismissOnClose.add(token); // ao fechar o painel, a faixa deste pedido some
   const steps = (s.payment === "pix" ? ["awaiting_payment"] : []).concat(["received", "preparing", "out_for_delivery", "delivered"]);
   const idx = s.status === "delivered" ? steps.length : steps.indexOf(s.status);
   box.innerHTML = `<p class="track-msg">${MESSAGES[s.status]}</p>`
@@ -76,10 +95,11 @@ function renderTracking(box, s, token) {
 function showTracking(token) {
   clearTimeout(pollTimer);
   setStep(0);
+  if (statuses[token] && FINISHED.includes(statuses[token].status)) dismissOnClose.add(token); // já finalizado: sai da faixa ao fechar
   sheet.classList.add("open"); document.body.style.overflow = "hidden";
   sTitle.textContent = "Acompanhar pedido"; sBack.hidden = Object.keys(statuses).length < 2; sBack.onclick = showMyOrders;
   sBody.innerHTML = `<div id="trackBox"><p class="hint">Carregando…</p></div>`; sBody.scrollTop = 0;
-  sFoot.innerHTML = `<button class="ghost" id="copyLink" data-link="${trackLink(token)}">Copiar link do pedido</button><button class="cta" data-close>Voltar ao cardápio</button>`;
+  sFoot.innerHTML = `<button class="ghost" id="copyLink" type="button" data-link="${trackLink(token)}">Copiar link do pedido</button><button class="cta" data-close type="button">Voltar ao cardápio</button>`;
   const tick = async () => {
     const box = $("#trackBox");
     if (!box || !sheet.classList.contains("open")) return; // saiu desta tela: para de consultar

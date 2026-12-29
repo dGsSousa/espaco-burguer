@@ -36,29 +36,43 @@ const Orders = {
   },
   card(o) {
     const mins = Math.max(0, Math.round((Date.now() - new Date(o.created_at)) / 60000)), nx = this.NEXT[o.status];
+    const late = mins >= (o.status === "out_for_delivery" ? 45 : 20);
     const pay = { pix: "Pix", cash: o.change_for ? `Dinheiro (troco p/ ${brl(o.change_for)})` : "Dinheiro (sem troco)", card: `Cartão ${esc(o.card_type || "")}` }[o.payment];
-    const items = o.order_items.map(i => `<li>${i.qty}x ${esc(i.name)}${i.addons?.length ? `<small> + ${i.addons.map(a => esc(a.name)).join(", ")}</small>` : ""}${i.note ? `<small class="note"> 📝 ${esc(i.note)}</small>` : ""}</li>`).join("");
-    return `<article class="o s-${o.status}"><div class="h"><b>#${o.id}</b><span>${this.NAMES[o.status]} · ${mins} min</span></div>
-      <p><b>${esc(o.customer_name)}</b> · <a href="https://wa.me/55${esc(o.customer_phone)}" target="_blank" rel="noopener">WhatsApp</a></p>
-      <p>${esc(o.street)}, ${esc(o.house_number || "s/n")}${o.complement ? " - " + esc(o.complement) : ""} · ${esc(o.neighborhood)}${o.lat ? ` · <a href="https://www.google.com/maps?q=${o.lat},${o.lng}" target="_blank" rel="noopener">mapa</a>` : ""}</p>
-      ${o.note ? `<p class="note">📝 <b>Obs:</b> ${esc(o.note)}</p>` : ""}
-      <ul>${items}</ul><p class="tot"><span>${pay}${Number(o.discount) > 0 ? ` · cupom ${esc(o.coupon_code || "")} (- ${brl(o.discount)})` : ""}</span><b>${brl(o.total)}</b></p>
-      <div class="btns">${nx ? `<button class="go" data-id="${o.id}" data-to="${nx[0]}">${nx[1]}</button>` : ""}<button data-print="${o.id}" aria-label="Imprimir">🖨️</button><button class="no" data-id="${o.id}" data-to="cancelled">Cancelar</button></div></article>`;
+    const items = (o.order_items || []).map(i => `<li><span class="it-q">${i.qty}×</span><span class="it-name">${esc(i.name)}${i.addons?.length ? `<small>+ ${i.addons.map(a => esc(a.name)).join(", ")}</small>` : ""}${i.note ? `<small class="note">📝 ${esc(i.note)}</small>` : ""}</span></li>`).join("");
+    const maps = o.lat ? `<a href="https://www.google.com/maps?q=${o.lat},${o.lng}" target="_blank" rel="noopener">Ver no mapa</a>` : "";
+    return `<article class="o s-${o.status}${late ? " late" : ""}">
+      <div class="o-head">
+        <div class="o-title"><b class="o-id">#${o.id}</b><span class="o-status">${this.NAMES[o.status]}</span></div>
+        <span class="o-time${late ? " late" : ""}">${late ? "⏱ " : ""}${mins} min</span>
+      </div>
+      <div class="o-client">
+        <span class="o-line"><span class="o-ico" aria-hidden="true">👤</span><b>${esc(o.customer_name)}</b></span>
+        <a class="o-wa" href="https://wa.me/55${esc(o.customer_phone)}" target="_blank" rel="noopener" aria-label="Abrir WhatsApp de ${esc(o.customer_name)}">WhatsApp</a>
+      </div>
+      <p class="o-addr"><span class="o-ico" aria-hidden="true">📍</span><span>${esc(o.street)}, ${esc(o.house_number || "s/n")}${o.complement ? " - " + esc(o.complement) : ""} · ${esc(o.neighborhood)}${maps ? ` · ${maps}` : ""}</span></p>
+      ${o.note ? `<p class="o-note">📝 <b>Observação:</b> ${esc(o.note)}</p>` : ""}
+      <ul class="o-items">${items}</ul>
+      <div class="o-pay"><span>${pay}${Number(o.discount) > 0 ? ` · cupom ${esc(o.coupon_code || "")} (- ${brl(o.discount)})` : ""}</span><b>${brl(o.total)}</b></div>
+      <div class="btns">${nx ? `<button class="go" type="button" data-id="${o.id}" data-to="${nx[0]}">${nx[1]}</button>` : ""}<button class="print" type="button" data-print="${o.id}" aria-label="Imprimir pedido #${o.id}" title="Imprimir">🖨️</button><button class="no" type="button" data-id="${o.id}" data-to="cancelled">Cancelar</button></div>
+    </article>`;
   },
   view(el) {
     const draw = () => {
       const tabs = [["all", "Todos", this.data.length], ...Object.entries(this.NAMES).map(([k, v]) => [k, v, this.count(k)])];
       const list = this.data.filter(o => this.filter === "all" || o.status === this.filter);
-      el.innerHTML = `<nav class="tabs">${tabs.map(([k, v, c]) => `<button class="${this.filter === k ? "on" : ""}" data-f="${k}">${v} <i>${c}</i></button>`).join("")}</nav>` + (list.map(o => this.card(o)).join("") || `<p class="empty">Nenhum pedido.</p>`);
+      el.innerHTML = `<nav class="tabs" aria-label="Filtrar pedidos por status">${tabs.map(([k, v, c]) => `<button type="button" class="${this.filter === k ? "on" : ""}" data-f="${k}" aria-pressed="${this.filter === k}">${v} <i>${c}</i></button>`).join("")}</nav>`
+        + (list.length ? `<div class="orders">${list.map(o => this.card(o)).join("")}</div>` : `<p class="empty">Nenhum pedido${this.filter === "all" ? "" : " neste status"}.</p>`);
     };
     el.onclick = async e => {
       const f = e.target.closest("[data-f]"), p = e.target.closest("[data-print]"), b = e.target.closest("[data-to]");
       if (f) { this.filter = f.dataset.f; draw(); }
       if (p) { const o = this.data.find(o => o.id == p.dataset.print); if (o) Print.send(o); }
-      if (b) {
+      if (b && !b.disabled) {
         if (b.dataset.to === "cancelled" && !confirm("Cancelar este pedido?")) return;
         Sound.stop();
-        try { await save(`orders?id=eq.${b.dataset.id}`, "PATCH", { status: b.dataset.to }); this.load(); } catch (err) { toast(err.message, true); }
+        b.disabled = true;
+        try { await save(`orders?id=eq.${b.dataset.id}`, "PATCH", { status: b.dataset.to }); toast(`Pedido #${b.dataset.id} atualizado ✔`); await this.load(); }
+        catch (err) { b.disabled = false; toast(err.message, true); }
       }
     };
     this.onUpdate = draw; draw();

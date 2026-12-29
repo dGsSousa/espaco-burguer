@@ -45,6 +45,7 @@ function openSheet() {
 function closeSheet() {
   if (!sheet.classList.contains("open")) return;
   sheet.classList.remove("open"); $("#mapView").hidden = true; document.body.style.overflow = "";
+  if (typeof dismissFinishedOrders === "function") dismissFinishedOrders(); // pedido finalizado só sai da faixa quando o cliente fecha o painel
   sheetReturn?.focus?.({ preventScroll: true }); sheetReturn = null;
 }
 $("#cartBar").onclick = openSheet;

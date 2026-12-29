@@ -43,14 +43,14 @@ async function uploadImage(file) {
 const Catalog = {
   async view(el, name) {
     const S = SCHEMAS[name];
-    el.innerHTML = (name === "neighborhoods" ? "" : `<nav class="tabs">${["products", "categories", "addons", "coupons"].map(k => `<button data-tab="${k}" class="${k === name ? "on" : ""}">${SCHEMAS[k].title}</button>`).join("")}</nav>`)
-      + `<div class="bar"><input id="q" type="search" placeholder="Buscar…"><button class="btn hot" id="new">+ ${S.add}</button></div><div id="rows"><p class="hint">Carregando…</p></div>`;
+    el.innerHTML = (name === "neighborhoods" ? "" : `<nav class="tabs" aria-label="Seções do cadastro">${["products", "categories", "addons", "coupons"].map(k => `<button type="button" data-tab="${k}" class="${k === name ? "on" : ""}" aria-pressed="${k === name}">${SCHEMAS[k].title}</button>`).join("")}</nav>`)
+      + `<div class="bar"><input id="q" type="search" placeholder="Buscar…" aria-label="Buscar ${S.title.toLowerCase()}"><button type="button" class="btn hot" id="new">+ ${S.add}</button></div><div id="rows"><p class="hint">Carregando…</p></div>`;
     let rows = [], cats = [];
     const draw = () => {
       const q = $("#q", el).value.trim().toLowerCase(), ctx = { cats: Object.fromEntries(cats.map(c => [c.id, c.name])) };
-      const line = r => `<div class="row ${r[S.toggle] ? "" : "off"}"><div class="th">${S.thumb(r)}</div><div class="mid"><b>${esc(r.name)}</b><small>${S.sub(r, ctx)}</small></div><b class="pr">${S.right(r)}</b>
-        <label class="sw"><input type="checkbox" data-tg="${esc(r[S.pk])}" ${r[S.toggle] ? "checked" : ""} aria-label="Ativar/desativar"><i></i></label><button class="ed" data-ed="${esc(r[S.pk])}" aria-label="Editar">✏️</button></div>`;
-      const shown = rows.filter(r => r.name.toLowerCase().includes(q));
+      const line = r => `<div class="row ${r[S.toggle] ? "" : "off"}"><div class="th">${S.thumb(r)}</div><div class="mid"><div class="mid-top"><b>${esc(r.name ?? r[S.pk])}</b><b class="pr">${S.right(r)}</b></div><small>${S.sub(r, ctx)}</small></div>
+        <div class="row-actions"><label class="sw" title="Ativar/desativar"><input type="checkbox" data-tg="${esc(r[S.pk])}" ${r[S.toggle] ? "checked" : ""} aria-label="Ativar ou desativar ${esc(r.name)}"><i></i></label><button type="button" class="ed" data-ed="${esc(r[S.pk])}" aria-label="Editar ${esc(r.name)}">✏️</button></div></div>`;
+      const shown = rows.filter(r => String(r.name ?? r[S.pk] ?? "").toLowerCase().includes(q));
       const groups = name === "products" ? [...cats.map(c => [c.name, shown.filter(r => r.category_id === c.id)]), ["Só no carrossel", shown.filter(r => !r.category_id)]] : [["", shown]];
       $("#rows", el).innerHTML = groups.filter(([, g]) => g.length).map(([t, g]) => (t ? `<div class="cat">${esc(t)}</div>` : "") + g.map(line).join("")).join("") || `<p class="empty">Nada por aqui ainda.</p>`;
     };
@@ -85,12 +85,29 @@ const Catalog = {
       const shown = type === "money" && row ? Number(v).toFixed(2).replace(".", ",") : v;
       return `<label>${label}${req ? " *" : ""}<input id="${id}" type="${type === "number" ? "number" : "text"}" ${type === "number" ? 'step="0.01"' : ""} ${type === "money" ? 'inputmode="decimal"' : ""} value="${esc(shown)}" ${req ? "required" : ""} ${row && S.pk === k ? "disabled" : ""}></label>`;
     };
-    m.innerHTML = `<form><h3>${row ? "Editar" : S.add}</h3>${S.fields.map(field).join("")}<p class="ferr"></p>
-      <div class="acts">${row ? `<button type="button" class="del" id="del">Excluir</button>` : ""}<button type="button" id="cancel">Cancelar</button><button class="hot">Salvar</button></div></form>`;
+    m.innerHTML = `<form role="dialog" aria-modal="true" aria-labelledby="mtitle">
+      <div class="mhead"><h3 id="mtitle">${row ? "Editar" : S.add}</h3><button type="button" class="mclose" id="mclose" aria-label="Fechar">✕</button></div>
+      <div class="mbody">${S.fields.map(field).join("")}</div>
+      <p class="ferr" role="alert"></p>
+      <div class="acts">${row ? `<button type="button" class="del" id="del">Excluir</button>` : ""}<button type="button" id="cancel">Cancelar</button><button type="submit" class="hot">Salvar</button></div></form>`;
     document.body.append(m);
-    const close = () => m.remove(), err = t => ($(".ferr", m).textContent = t);
+    document.body.classList.add("modal-open");
+    const form = $("form", m), err = t => ($(".ferr", m).textContent = t);
+    let closed = false;
+    const onKey = e => { if (e.key === "Escape") { e.preventDefault(); close(); } };
+    const close = () => {
+      if (closed) return; closed = true;
+      m.classList.remove("open"); document.body.classList.remove("modal-open");
+      document.removeEventListener("keydown", onKey);
+      setTimeout(() => m.remove(), 230);
+    };
+    document.addEventListener("keydown", onKey);
+    requestAnimationFrame(() => {
+      m.classList.add("open");
+      form.querySelector("input:not([type=hidden]):not([type=file]),select")?.focus({ preventScroll: true });
+    });
     m.onclick = async e => {
-      if (e.target === m || e.target.id === "cancel") close();
+      if (e.target === m || e.target.id === "cancel" || e.target.id === "mclose") close();
       if (e.target.id === "pick") $("#file", m).click();
       if (e.target.id === "rmimg") { $("#f_image_url", m).value = ""; $("#pv", m).textContent = "Sem foto"; }
       if (e.target.id === "del" && confirm("Excluir definitivamente? (Para apenas esconder, use a chave de ativar/desativar.)")) {
@@ -103,13 +120,15 @@ const Catalog = {
       try { const url = await uploadImage(e.target.files[0]); $("#f_image_url", m).value = url; $("#pv", m).innerHTML = `<img src="${esc(url)}" alt="">`; }
       catch (x) { $("#pv", m).textContent = "Sem foto"; err(x.message); }
     };
-    $("form", m).onsubmit = async e => {
+    form.onsubmit = async e => {
       e.preventDefault(); err("");
       const body = {};
       S.fields.forEach(([k, , type]) => {
         const f = $("#f_" + k, m);
         body[k] = type === "bool" ? f.checked : type === "money" ? money(f.value) : type === "datetime" ? fromLocal(f.value) : type === "number" ? (f.value === "" && NULLABLE.has(k) ? null : +f.value || 0) : f.value.trim() || (NULLABLE.has(k) ? null : "");
       });
+      const submit = $('button[type="submit"]', m);
+      submit.disabled = true;
       try {
         if (row) { if (S.pk === "name") delete body.name; await save(`${name}?${S.pk}=eq.${encodeURIComponent(row[S.pk])}`, "PATCH", body); }
         else {
@@ -120,7 +139,7 @@ const Catalog = {
           await save(name, "POST", body);
         }
         close(); toast("Salvo ✔"); done();
-      } catch (x) { err(x.message); }
+      } catch (x) { submit.disabled = false; err(x.message); }
     };
   }
 };

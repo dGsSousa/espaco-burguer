@@ -90,7 +90,7 @@ img{max-width:100%;display:block}
 
 /* 5. Categorias (sticky + scroll-spy) ------------------------------------- */
 .cats{
-  position:sticky;top:var(--banner-h,0px);z-index:10;
+  position:sticky;top:calc(var(--banner-h,0px) + env(safe-area-inset-top,0px));z-index:10;
   display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
   margin:14px calc(var(--pad) * -1) 0;padding:10px var(--pad);
   background:rgba(11,11,16,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
@@ -109,7 +109,7 @@ img{max-width:100%;display:block}
 .chip.on{background:var(--yellow);border-color:var(--yellow);color:var(--yellow-ink);box-shadow:0 4px 14px rgba(255,194,14,.25)}
 
 /* 6. Cardápio -------------------------------------------------------------- */
-.section{padding-top:24px;scroll-margin-top:calc(var(--cats-h,56px) + var(--banner-h,0px) + 12px)}
+.section{padding-top:24px;scroll-margin-top:calc(var(--cats-h,56px) + var(--banner-h,0px) + env(safe-area-inset-top,0px) + 12px)}
 .section h2{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;color:var(--yellow);letter-spacing:.16em;margin-bottom:12px}
 .section h2::after{content:"";flex:1;height:1px;min-width:20px;background:linear-gradient(90deg,var(--line-2),transparent)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -332,17 +332,21 @@ img{max-width:100%;display:block}
 .center-pin{position:absolute;left:50%;top:50%;width:36px;height:46px;margin:-46px 0 0 -18px;z-index:1001;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}
 
 /* 11. Acompanhamento ------------------------------------------------------ */
-.track-banners{position:sticky;top:0;z-index:20;display:flex;flex-direction:column;gap:6px}
-.track-banners:not(:empty){padding:8px 0 6px;background:var(--bg)}
-.track-banner{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:10px 14px;margin:0;border-radius:14px;background:var(--cbg,#2a2208);border:1px solid var(--c,#ffc20e);color:var(--c,#ffc20e);font-weight:700;font-size:14px;text-align:left;transition:transform .12s ease}
+.track-banners{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.track-banners:not(:empty){padding:10px 0 2px}
+.track-banner{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;padding:10px 14px;margin:0;border-radius:14px;background:linear-gradient(120deg,var(--cbg,#2a2208),color-mix(in srgb,var(--cbg,#2a2208) 72%,#000));border:1px solid color-mix(in srgb,var(--c,#ffc20e) 55%,transparent);color:var(--c,#ffc20e);font-weight:700;font-size:14px;text-align:left;pointer-events:auto;box-shadow:0 8px 22px rgba(0,0,0,.28);transition:transform .12s ease,filter .15s ease}
+.track-banner:hover{filter:brightness(1.08)}
 .track-banner:active{transform:scale(.99)}
-.track-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,color-mix(in srgb,var(--c,#ffc20e) 30%,transparent) 50%,transparent 70%);transform:translateX(-100%);animation:sweep 2.6s infinite;pointer-events:none}
+.track-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,color-mix(in srgb,var(--c,#ffc20e) 22%,transparent) 50%,transparent 70%);transform:translateX(-100%);animation:sweep 2.6s infinite;pointer-events:none}
 .track-banner .emo{display:inline-block;animation:hop 1.2s infinite}
+.track-banner.st-delivered .emo,.track-banner.st-cancelled .emo{animation:none}
+.track-banner.st-delivered::after{animation:none}
 @keyframes sweep{to{transform:translateX(100%)}}
 @keyframes hop{50%{transform:translateY(-3px)}}
-.st-awaiting_payment,.st-received{--c:#a78bfa;--cbg:#1d1535}
-.st-preparing{--c:#ffc20e;--cbg:#2a2208}
-.st-out_for_delivery,.st-delivered{--c:#3ddc61;--cbg:#0f2a14}
+.st-awaiting_payment,.st-received{--c:#b7a4ff;--cbg:#211747}
+.st-preparing{--c:#ffd24a;--cbg:#33270a}
+.st-out_for_delivery,.st-delivered{--c:#5bea76;--cbg:#12351b}
+.st-cancelled{--c:#ff9a9a;--cbg:#3a161b}
 #trackBox{display:flex;flex-direction:column;gap:12px}
 .track-msg{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c,var(--yellow));border-radius:16px;padding:14px 16px;font-size:15px;line-height:1.45}
 .steps{list-style:none;padding:2px 0;margin:0}

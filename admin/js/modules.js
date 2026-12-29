@@ -24,7 +24,7 @@ function renderHome(el) {
       const items = g.items.filter(m => !m.admin || isAdmin());
       return items.length ? `<h2 class="grp">${g.group}</h2><div class="tiles">${items.map(m => {
         const b = m.badge?.(), inner = `<span class="ic">${m.ic}</span><b>${m.t}</b><small>${m.d}</small>${b ? `<span class="bdg">${b}</span>` : ""}`, cls = `tile ${m.hot ? "hot" : ""} ${m.soon ? "soon" : ""}`;
-        return m.href ? `<a class="${cls}" href="${m.href}">${inner}</a>` : `<button class="${cls}" data-go="${m.id}">${inner}</button>`;
+        return m.href ? `<a class="${cls}" href="${m.href}">${inner}</a>` : `<button type="button" class="${cls}" data-go="${m.id}">${inner}</button>`;
       }).join("")}</div>` : "";
     }).join("");
   el.onclick = e => { const t = e.target.closest("[data-go]"); if (t) location.hash = t.dataset.go; };

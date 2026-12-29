@@ -26,9 +26,9 @@ const Print = {
   },
   view(el) {
     el.innerHTML = `<div class="panel"><h3>Largura do papel</h3>
-      <div class="seg">${[[32, "58 mm"], [48, "80 mm"]].map(([c, l]) => `<button data-c="${c}" class="${this.cols() === c ? "on" : ""}">${l}</button>`).join("")}</div>
-      <label class="chk"><input type="checkbox" id="auto" ${this.auto() ? "checked" : ""} style="width:22px;height:22px;accent-color:var(--y)"> Imprimir pedidos novos automaticamente</label>
-      <button class="btn hot" id="test">🖨️ Imprimir teste</button>
+      <div class="seg" role="group" aria-label="Largura do papel">${[[32, "58 mm"], [48, "80 mm"]].map(([c, l]) => `<button type="button" data-c="${c}" class="${this.cols() === c ? "on" : ""}" aria-pressed="${this.cols() === c}">${l}</button>`).join("")}</div>
+      <label class="chk"><input type="checkbox" id="auto" ${this.auto() ? "checked" : ""}> Imprimir pedidos novos automaticamente</label>
+      <button class="btn hot" id="test" type="button">🖨️ Imprimir teste</button>
       <p class="hint">Impressão automática: no computador, abra o Chrome com <b>--kiosk-printing</b> para imprimir sem confirmar. No celular a janela de impressão aparece a cada pedido; a impressão silenciosa por Bluetooth é a próxima etapa.</p></div>`;
     el.onclick = e => {
       const c = e.target.closest("[data-c]");

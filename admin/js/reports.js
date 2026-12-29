@@ -1,14 +1,14 @@
 // Relatórios avançados: período (com comparativo), top produtos/adicionais, bairros, pagamentos, dias, horários e tempos.
 const Reports = {
   view(el) {
-    el.innerHTML = `<nav class="tabs">${[[0, "Hoje"], [7, "7 dias"], [30, "30 dias"], [-1, "Personalizado"]].map(([d, l], i) => `<button data-d="${d}" class="${i ? "" : "on"}">${l}</button>`).join("")}</nav>
-      <div class="bar" id="repDates" hidden><input type="date" id="repFrom"><input type="date" id="repTo"><button class="btn hot" id="repGo">Gerar</button></div>
-      <div id="rep"><p class="hint">Carregando…</p></div>`;
+    el.innerHTML = `<nav class="tabs" aria-label="Período do relatório">${[[0, "Hoje"], [7, "7 dias"], [30, "30 dias"], [-1, "Personalizado"]].map(([d, l], i) => `<button type="button" data-d="${d}" class="${i ? "" : "on"}" aria-pressed="${i ? "false" : "true"}">${l}</button>`).join("")}</nav>
+      <div class="bar rep-dates" id="repDates" hidden><label>De<input type="date" id="repFrom"></label><label>Até<input type="date" id="repTo"></label><button type="button" class="btn hot" id="repGo">Gerar</button></div>
+      <div id="rep" aria-live="polite"><p class="hint">Carregando…</p></div>`;
     const isoDay = d => { const x = new Date(d); x.setHours(12, 0, 0, 0); return x.toISOString().slice(0, 10); };
     el.onclick = e => {
       const b = e.target.closest("[data-d]"), go = e.target.closest("#repGo");
       if (b) {
-        el.querySelectorAll("[data-d]").forEach(x => x.classList.toggle("on", x === b));
+        el.querySelectorAll("[data-d]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
         const d = +b.dataset.d, box = $("#repDates", el);
         box.hidden = d !== -1;
         if (d === -1) { if (!$("#repFrom", el).value) { $("#repFrom", el).value = isoDay(Date.now() - 6 * 864e5); $("#repTo", el).value = isoDay(Date.now()); } return; }
@@ -62,7 +62,10 @@ const Reports = {
         const max = Math.max(...arr.map(x => x[1]));
         return panel(title, arr.map(([l, v, det]) => `<div class="rep-row"><div class="rep-top"><span>${esc(l)}</span><span>${esc(det)}</span></div><div class="rep-bar"><i style="width:${Math.max(3, Math.round(v / max * 100))}%"></i></div></div>`).join(""));
       };
-      const card = (l, v, d) => `<div class="card"><small>${l}</small><b>${v}</b>${d ? `<small style="color:${d.startsWith("▼") ? "#ff6b6b" : "var(--g, #3ddc61)"}">${d}</small>` : ""}</div>`;
+      const card = (l, v, d) => {
+        const color = d?.startsWith("▲") ? "var(--g)" : d?.startsWith("▼") ? "var(--r)" : "var(--mut)";
+        return `<div class="card"><small>${l}</small><b>${v}</b>${d ? `<small style="color:${color}">${d}</small>` : ""}</div>`;
+      };
       const payName = { pix: "Pix", cash: "Dinheiro", card: "Cartão" }, period = `${from.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })} → ${to.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`;
 
       $("#rep").innerHTML = `<p class="hint">Período: ${esc(period)} · ${cur.ok.length} pedido(s) válido(s) de ${rows.length}</p>
@@ -77,7 +80,7 @@ const Reports = {
           ${card("Saiu → entregue", fmtMin(deliv), "média em min")}
         </div>
         ${full != null ? `<p class="hint">Tempo médio total (recebido até entregue): <b>${fmtMin(full)}</b> em ${cur.ok.filter(r => r.status_log?.delivered).length} pedido(s) entregue(s).</p>` : ""}
-        <div class="cards" style="grid-template-columns:1fr">
+        <div class="cards cols-1">
           ${rank("Top produtos (faturamento com adicionais)", top(prod).slice(0, 8).map(([n, s]) => [n, s.rev, `${s.q} un · ${brl(s.rev)}`]))}
           ${rank("Top adicionais", top(add).slice(0, 6).map(([n, s]) => [n, s.q, `${s.q} un · ${brl(s.rev)}`]))}
           ${rank("Bairros (faturamento)", top(hood).slice(0, 8).map(([n, s]) => [n, s.rev, `${s.n} pedido(s) · ${brl(s.rev)}`]))}
