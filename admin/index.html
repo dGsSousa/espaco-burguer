@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<base href="/admin/">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0b0b10">
 <title>Painel · Espaço Burguer</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/icon-192.png">
 <link rel="stylesheet" href="admin.css">
 </head>
 <body>
-<form id="login">
+<form id="login" onsubmit="return false">
   <img src="../img/logo.png" width="96" height="96" alt="">
   <h1>Painel · Espaço Burguer</h1>
   <input id="email" type="email" placeholder="E-mail" autocomplete="username" required>

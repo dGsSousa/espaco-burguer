@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<base href="/entrega/">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b0b10">
 <title>Entregas · Espaço Burguer</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/icon-192.png">
@@ -24,7 +25,7 @@ h2{font-size:13px;letter-spacing:.1em;color:var(--y);margin:16px 0 8px;text-tran
 </style>
 </head>
 <body>
-<form id="login">
+<form id="login" onsubmit="return false">
   <h1>Entregas · Espaço Burguer</h1>
   <input id="email" type="email" placeholder="E-mail" autocomplete="username" required>
   <input id="pass" type="password" placeholder="Senha" autocomplete="current-password" required>
