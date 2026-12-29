@@ -11,7 +11,7 @@ const MODULES = [
     { id: "regioes", ic: "📍", t: "Regiões de entrega", d: "Bairros e taxas", admin: 1, view: el => Catalog.view(el, "neighborhoods") },
     { id: "relatorios", ic: "📊", t: "Relatórios", d: "Vendas por período", admin: 1, view: el => Reports.view(el) },
     { id: "cupons", ic: "🏷️", t: "Cupons", d: "Em breve", admin: 1, soon: "Cupons de desconto: criar códigos, validade e limite de uso. Será a próxima etapa." },
-    { id: "horarios", ic: "🕒", t: "Horários", d: "Em breve", admin: 1, soon: "Horário automático de abertura e fechamento da loja. Por enquanto, use o botão no topo." } ] }
+    { id: "horarios", ic: "🕒", t: "Horários", d: "Abertura automática", admin: 1, view: el => Hours.view(el) } ] }
 ];
 const ALL = MODULES.flatMap(g => g.items);
 const isAdmin = () => Auth.role === "admin";
@@ -41,14 +41,18 @@ function route() {
 
 const renderStore = () => { const b = $("#store"); b.hidden = !isAdmin() && Store.open === undefined; b.className = "pill " + (Store.open ? "on" : "off"); b.textContent = Store.open ? "🟢 Loja aberta" : "🔴 Loja fechada"; };
 const Store = { open: true };
+async function refreshStore() {   // situação real: botão manual + horário automático
+  if (!Auth.s) return;
+  try { Store.open = await api("rpc/store_open", { method: "POST", body: "{}" }); } catch (e) {}
+  renderStore();
+}
 function logout() { Orders.stop(); Auth.s = null; localStorage.removeItem("adminSession"); $("#app").hidden = true; $("#login").hidden = false; }
 
 async function boot() {
   $("#login").hidden = true; $("#app").hidden = false;
   try { Auth.role = (await api(`staff?select=role&user_id=eq.${claim().sub}`))[0]?.role; } catch (e) {}
   if (!Auth.role) { logout(); $("#lerr").textContent = "Este usuário não faz parte da equipe."; return; }
-  try { Store.open = (await api("store_settings?select=is_open&id=eq.1"))[0].is_open; } catch (e) {}
-  renderStore(); Orders.start(); route();
+  await refreshStore(); setInterval(refreshStore, 60000); Orders.start(); route();
   try { await navigator.wakeLock?.request("screen"); } catch (e) {}   // mantém a tela acesa na cozinha
 }
 
@@ -61,7 +65,8 @@ $("#out").onclick = logout;
 $("#back").onclick = () => (location.hash = "");
 $("#store").onclick = async () => {
   if (!isAdmin()) return toast("Apenas o administrador abre/fecha a loja.", true);
-  try { await save("store_settings?id=eq.1", "PATCH", { is_open: !Store.open }); Store.open = !Store.open; renderStore(); } catch (e) { toast(e.message, true); }
+  const was = Store.open;
+  try { await save("store_settings?id=eq.1", "PATCH", { is_open: !was }); await refreshStore(); if (!was && !Store.open) toast("Fora do horário automático: desligue-o em Horários para abrir agora.", true); } catch (e) { toast(e.message, true); }
 };
 addEventListener("hashchange", () => Auth.s && !$("#app").hidden && route());
 if (Auth.s) boot();

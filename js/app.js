@@ -135,4 +135,5 @@ async function syncMenu() {
   renderAll();                                                    // visitas seguintes: abre na hora com o cache
   if (backendOn() && hasCache) syncMenu().then(changed => changed && renderAll()).catch(e => console.warn("Cardápio do banco indisponível:", e.message));
 })();
+setInterval(() => { if (backendOn() && !document.hidden) syncMenu().then(c => c && renderAll()).catch(() => {}); }, 60000); // abre/fecha sozinho no horário
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");

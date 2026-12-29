@@ -10,3 +10,4 @@
 - `entrega/`: app do motoboy (`seusite.com/entrega/`). Crie o usuário em Authentication > Users e rode no SQL Editor:
   `insert into staff (user_id, role) values ('UUID-DO-USUARIO', 'courier');`
 - Login dos painéis: só nome + senha. Criar usuário: Supabase > Authentication > Users > Add user, com e-mail `nome@espacoburguer.app` (nome em minúsculas, sem acento, espaço vira ponto) e "Auto Confirm User" marcado; depois `insert into staff (user_id, role) values ('UUID', 'admin'|'kitchen'|'courier');`
+- Publicação (Vercel): `vercel.json` roda `npm run build` (gera `dist/` minificado, sem `supabase/` e sem LEIA-ME). Rode no SQL Editor também o `supabase/06_seguranca.sql`.

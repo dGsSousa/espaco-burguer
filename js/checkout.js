@@ -60,6 +60,7 @@ function showCheckout() {
   sTitle.textContent = "Entrega e pagamento"; sBack.hidden = false; sBack.onclick = () => { showBag(); sBody.scrollTop = 0; };
   sBody.innerHTML = `
     <section class="grp"><h3>👤 Seus dados</h3>
+    <input id="f-site" name="contact_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;height:0;opacity:0">
     <label>Nome e Sobrenome<input id="f-name" autocomplete="name"></label>
     <label>WhatsApp<input id="f-phone" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000"></label>
     </section>
@@ -154,6 +155,7 @@ function buildSummary() {
     order.coords ? `*Local exato:* ${mapsLink(order.coords)}` : ``, `*Pagamento:* ${pay}`].filter(l => l !== undefined).join("\n");
 }
 const buildPayload = () => ({
+  hp: $("#f-site")?.value || "", // campo-isca: robôs preenchem, pessoas não
   name: order.name.trim(), phone: order.phone.replace(/\D/g, ""), neighborhood: order.bairro, street: order.street.trim(),
   number: order.number, complement: order.comp.trim(), lat: order.coords?.lat ?? null, lng: order.coords?.lng ?? null,
   payment: order.pay, card_type: order.pay === "card" ? order.cardType : null,
