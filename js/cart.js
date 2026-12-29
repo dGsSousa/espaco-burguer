@@ -16,23 +16,25 @@ function rebuildItems() {
 }
 rebuildItems();
 
-function addToCart(id, add = [], qty = 1) {
+function addToCart(id, add = [], qty = 1, note = "") {
   add = [...add].sort();
-  const key = add.length ? `${id}|${add.join(",")}` : id;
-  if (cart[key]) cart[key].qty += qty; else cart[key] = { id, add, qty };
+  note = String(note || "").trim().replace(/\s+/g, " ").slice(0, 140);
+  const base = add.length ? `${id}|${add.join(",")}` : id;
+  const key = note ? `${base}|${note}` : base;
+  if (cart[key]) cart[key].qty = Math.min(50, cart[key].qty + qty); else cart[key] = { id, add, qty, note };
   saveCart(); updateBadge();
 }
 function changeQty(key, d) {
   const l = cart[key];
   if (!l) return;
-  l.qty += d;
+  l.qty = Math.min(50, l.qty + d);
   if (l.qty <= 0) delete cart[key];
   saveCart(); updateBadge();
 }
 function clearCart() { cart = {}; saveCart(); updateBadge(); }
 const cartLines = () => Object.entries(cart).map(([key, l]) => {
   const item = ITEMS[l.id], addons = l.add.map(a => ADDONS[a]);
-  return { key, item, addons, qty: l.qty, unit: item.price + addons.reduce((s, a) => s + a.price, 0) };
+  return { key, item, addons, qty: l.qty, note: l.note || "", unit: item.price + addons.reduce((s, a) => s + a.price, 0) };
 });
 const subtotal = () => cartLines().reduce((s, l) => s + l.unit * l.qty, 0);
 

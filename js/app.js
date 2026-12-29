@@ -1,5 +1,9 @@
 const $ = s => document.querySelector(s);
 const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+// Tudo que vem do banco/usuário entra escapado no HTML (proteção contra XSS)
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const safeUrl = u => { u = String(u || "").trim(); return /^(https?:\/\/|\/|img\/|icons\/)/i.test(u) ? u : ""; };
+const slideBg = (img, bg) => `background-color:#000;${bg ? `--bg:${esc(bg)};` : ""}${img ? `--img:url(${esc(img)});` : ""}background-image:linear-gradient(90deg,rgba(0,0,0,.85) 40%,transparent),${img ? `url(${esc(img)}),` : ""}${esc(bg || "#000")}`;
 
 /* ---------- Carrossel ---------- */
 let idx = 0, timer;
@@ -7,9 +11,9 @@ function renderCarousel() {
   $("#carousel").hidden = !COMBOS.length;
   if (!COMBOS.length) return;
   $("#slides").innerHTML = COMBOS.map(c => `
-    <div class="slide" style="background-color:#000;--bg:${c.bg};${c.img ? `--img:url(${c.img});` : ""}background-image:linear-gradient(90deg,rgba(0,0,0,.85) 40%,transparent),${c.img ? `url(${c.img}),` : ""}${c.bg}">
-      <small>● DESTAQUE</small><h2>${c.name}</h2><p>${c.desc}</p>
-      <button class="price" data-id="${c.id}">${brl(c.price)} →</button>
+    <div class="slide" style="${slideBg(safeUrl(c.img), c.bg)}">
+      <small>● DESTAQUE</small><h2>${esc(c.name)}</h2><p>${esc(c.desc)}</p>
+      <button class="price" data-id="${esc(c.id)}">${brl(c.price)} →</button>
     </div>`).join("");
   $("#dots").innerHTML = COMBOS.map((_, i) => `<i data-i="${i}"></i>`).join("");
   go(0);
@@ -35,12 +39,12 @@ $("#carousel").addEventListener("touchend", e => {
 
 /* ---------- Categorias + cardápio ---------- */
 let sections = [];
-const card = p => `
-  <article class="card${p.available === false ? " soldout" : ""}" data-pid="${p.id}">
-    <div class="thumb" ${p.img ? `style="background-image:url(${p.img})"` : ""}>${p.img ? "" : p.emoji || "🍔"}</div>
-    <h3>${p.name}</h3><p>${p.desc}</p>
-    <div class="row"><b>${brl(p.price)}</b>${p.available === false ? `<span class="sold">Esgotado</span>` : `<button class="add" data-id="${p.id}" aria-label="Adicionar ${p.name}">+</button>`}</div>
-  </article>`;
+const card = p => { const img = safeUrl(p.img); return `
+  <article class="card${p.available === false ? " soldout" : ""}" data-pid="${esc(p.id)}">
+    <div class="thumb" ${img ? `style="background-image:url(${esc(img)})"` : ""}>${img ? "" : esc(p.emoji || "🍔")}</div>
+    <h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p>
+    <div class="row"><b>${brl(p.price)}</b>${p.available === false ? `<span class="sold">Esgotado</span>` : `<button class="add" data-id="${esc(p.id)}" aria-label="Adicionar ${esc(p.name)}">+</button>`}</div>
+  </article>`; };
 
 function renderMenu(filter = "") {
   const q = filter.trim().toLowerCase();
@@ -48,7 +52,7 @@ function renderMenu(filter = "") {
   const html = CATEGORIES.map(c => {
     const items = PRODUCTS.filter(p => p.cat === c.id && p.name.toLowerCase().includes(q));
     return items.length
-      ? `<section class="section" id="${c.id}"><h2>// ${c.name.toUpperCase()}</h2><div class="grid">${items.map(card).join("")}</div></section>`
+      ? `<section class="section" id="${esc(c.id)}"><h2>// ${esc(c.name.toUpperCase())}</h2><div class="grid">${items.map(card).join("")}</div></section>`
       : "";
   }).join("");
   $("#menu").innerHTML = html || `<p class="empty">Nenhum item encontrado.</p>`;
@@ -58,7 +62,7 @@ function renderMenu(filter = "") {
 
 function renderCats() {
   const all = [{ id: "todas", name: "Todas" }, ...CATEGORIES];
-  $("#cats").innerHTML = all.map(c => `<button class="chip" data-cat="${c.id}">${c.name}</button>`).join("");
+  $("#cats").innerHTML = all.map(c => `<button class="chip" data-cat="${esc(c.id)}">${esc(c.name)}</button>`).join("");
 }
 let activeId = "", locked = false, lockTimer, picked = null;
 function setActive(id) {

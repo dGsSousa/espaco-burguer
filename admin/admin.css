@@ -51,3 +51,10 @@ h2.grp{font-size:12px;letter-spacing:.12em;color:var(--mut);text-transform:upper
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#fff;color:#000;font-weight:700;padding:11px 18px;border-radius:22px;opacity:0;pointer-events:none;transition:.25s;z-index:60}
 #toast.show{opacity:1;transform:translate(-50%,0)}#toast.bad{background:var(--r);color:#fff}
 @media (min-width:640px){.tiles{grid-template-columns:repeat(3,1fr)}}
+
+/* Relatórios avançados */
+.rep-row{display:flex;flex-direction:column;gap:5px}
+.rep-top{display:flex;justify-content:space-between;gap:8px;font-size:14px}.rep-top span:last-child{color:var(--mut,#9a9aa8);white-space:nowrap}
+.rep-bar{height:8px;border-radius:6px;background:#242430;overflow:hidden}.rep-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--y),#ff9a0e);border-radius:6px}
+.note{color:var(--y);font-size:14px}
+

@@ -21,7 +21,7 @@ h2{font-size:13px;letter-spacing:.1em;color:var(--y);margin:16px 0 8px;text-tran
 .pay{padding:10px 12px;border-radius:10px;font-weight:700}.pay.ok{background:#0f2a14;color:var(--g)}.pay.due{background:#2a2208;color:var(--y)}
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nav a{text-align:center;text-decoration:none;padding:11px;border-radius:10px;border:1px solid var(--line);background:#0b0b10}
 .act{background:var(--y);color:#000;font-weight:800;border:0;padding:16px;font-size:17px}.go .act{background:var(--g)}
-.empty{color:var(--mut);text-align:center;margin:40px 0}#err{color:#ff6b6b;font-size:14px;margin-bottom:8px}
+.empty{color:var(--mut);text-align:center;margin:40px 0}#err{color:#ff6b6b;font-size:14px;margin-bottom:8px}.obs{color:var(--y);font-size:15px}
 </style>
 </head>
 <body>
@@ -59,7 +59,16 @@ async function api(path, opts = {}) {
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Erro " + r.status);
   return r.status === 204 ? null : r.json();
 }
-const beep = () => { try { const c = new (window.AudioContext || webkitAudioContext)(), o = c.createOscillator(); o.connect(c.destination); o.frequency.value = 880; o.start(); setTimeout(() => { o.stop(); c.close(); }, 500); navigator.vibrate?.(300); } catch (e) {} };
+// Som robusto: 2 tons repetidos 2x (oscilador + envelope), criado no primeiro toque para tocar em segundo plano
+let AC, chimeT, rounds = 0;
+function audio() { AC ??= new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); return AC; }
+function tone(f, start, dur = 0.16) { try { const c = audio(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, c.currentTime + start); g.gain.exponentialRampToValueAtTime(0.35, c.currentTime + start + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + start + dur); o.connect(g).connect(c.destination); o.start(c.currentTime + start); o.stop(c.currentTime + start + dur + 0.04); } catch (e) {} }
+function chime() { try { clearTimeout(chimeT); rounds = 2; const fire = () => { [988, 1319].forEach((f, i) => tone(f, i * 0.2)); navigator.vibrate?.(200); if (--rounds > 0) chimeT = setTimeout(fire, 950); }; fire(); } catch (e) {} }
+function notify(title, body) { try { if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body, tag: "eb-entrega" }); } catch (e) {} }
+let titleT;
+function flash() { if (!document.hidden) return; clearInterval(titleT); let on = false; titleT = setInterval(() => { document.title = (on = !on) ? "🔔 Nova entrega" : "Entregas · Espaço Burguer"; }, 900); }
+addEventListener("visibilitychange", () => { if (!document.hidden) { clearInterval(titleT); document.title = "Entregas · Espaço Burguer"; } });
+addEventListener("pointerdown", () => { try { audio(); } catch (e) {} }, { once: true });
 
 const place = o => `${o.street}, ${o.house_number || ""}, ${o.neighborhood}`;
 const gmaps = o => o.lat ? `https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place(o))}`;
@@ -74,7 +83,8 @@ function card(o) {
   return `<article class="o ${go ? "go" : ""}"><div class="h"><b>#${o.id}</b><span>${esc(o.neighborhood)}</span></div>
     <p class="addr">${esc(o.street)}, ${esc(o.house_number || "s/n")}${o.complement ? " - " + esc(o.complement) : ""}</p>
     <p><b>${esc(o.customer_name)}</b></p><p class="pay ${cls}">${txt}</p>
-    <ul>${o.order_items.map(i => `<li>${i.qty}x ${esc(i.name)}${i.addons?.length ? " (+ " + i.addons.map(a => esc(a.name)).join(", ") + ")" : ""}</li>`).join("")}</ul>
+    ${o.note ? `<p class="obs">📝 ${esc(o.note)}</p>` : ""}
+    <ul>${o.order_items.map(i => `<li>${i.qty}x ${esc(i.name)}${i.addons?.length ? " (+ " + i.addons.map(a => esc(a.name)).join(", ") + ")" : ""}${i.note ? `<b class="obs"> 📝 ${esc(i.note)}</b>` : ""}</li>`).join("")}</ul>
     <div class="nav"><a href="${gmaps(o)}" target="_blank" rel="noopener">📍 Google Maps</a><a href="${waze(o)}" target="_blank" rel="noopener">🧭 Waze</a>
       <a href="tel:${ph}">📞 Ligar</a><a href="https://wa.me/55${ph}" target="_blank" rel="noopener">💬 WhatsApp</a></div>
     <button class="act" data-id="${o.id}" data-to="${go ? "delivered" : "out_for_delivery"}">${go ? "Entregue ✔" : "Saí para entrega"}</button></article>`;
@@ -83,7 +93,7 @@ async function load() {
   try {
     const orders = await api("orders?select=*,order_items(*)&status=in.(preparing,out_for_delivery)&order=created_at.asc");
     const ids = new Set(orders.map(o => o.id));
-    if (known && [...ids].some(i => !known.has(i))) beep();   // pedido novo na lista
+    if (known && [...ids].some(i => !known.has(i))) { chime(); notify("Nova entrega disponível", "Há um pedido novo na sua lista."); flash(); }   // pedido novo na lista
     known = ids; $("#err").textContent = "";
     const go = orders.filter(o => o.status === "out_for_delivery"), wait = orders.filter(o => o.status === "preparing");
     $("#list").innerHTML = (go.length ? `<h2>Em entrega (${go.length})</h2>${go.map(card).join("")}` : "")
@@ -99,8 +109,11 @@ async function start() {
 }
 $("#login").onsubmit = async e => {
   e.preventDefault(); $("#lerr").textContent = "";
-  try { await auth({ email: loginId($("#email").value), password: $("#pass").value }, "password"); beep(); start(); }
-  catch (err) { $("#lerr").textContent = err.message; }
+  try {
+    await auth({ email: loginId($("#email").value), password: $("#pass").value }, "password");
+    if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+    chime(); start();
+  } catch (err) { $("#lerr").textContent = err.message; }
 };
 $("#out").onclick = logout;
 document.addEventListener("click", async e => {

@@ -225,3 +225,11 @@ input.invalid,select.invalid{border-color:#ff6b6b}
 .grp{display:flex;flex-direction:column;gap:14px;padding:16px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.025)}
 .sheet-body .grp>h3{font-size:15px;letter-spacing:0;color:#fff;margin:0 0 2px}
 .sheet-body #mapInfo,.sheet-body small.hint{color:#f0cf5a}
+
+/* Observações (item/pedido) e cupom */
+.sheet-body textarea{width:100%;min-height:64px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:15px;resize:vertical}
+.sheet-body label.obs{font-size:13px}
+.sheet-body label.obs textarea{margin-top:2px}
+.sheet-body .item-note{color:var(--yellow)}
+#applyCoupon{align-self:flex-end;flex:none;height:48px;padding:0 16px;border-radius:12px;color:var(--text)}
+

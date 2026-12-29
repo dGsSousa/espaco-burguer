@@ -10,7 +10,7 @@ const MODULES = [
     { id: "cardapio", ic: "🍔", t: "Cardápio", d: "Produtos, categorias e adicionais", hot: 1, admin: 1, view: el => Catalog.view(el, "products") },
     { id: "regioes", ic: "📍", t: "Regiões de entrega", d: "Bairros e taxas", admin: 1, view: el => Catalog.view(el, "neighborhoods") },
     { id: "relatorios", ic: "📊", t: "Relatórios", d: "Vendas por período", admin: 1, view: el => Reports.view(el) },
-    { id: "cupons", ic: "🏷️", t: "Cupons", d: "Em breve", admin: 1, soon: "Cupons de desconto: criar códigos, validade e limite de uso. Será a próxima etapa." },
+    { id: "cupons", ic: "🏷️", t: "Cupons", d: "Códigos de desconto (exemplos desativados)", admin: 1, view: el => Catalog.view(el, "coupons") },
     { id: "horarios", ic: "🕒", t: "Horários", d: "Abertura automática", admin: 1, view: el => Hours.view(el) } ] }
 ];
 const ALL = MODULES.flatMap(g => g.items);
@@ -46,20 +46,26 @@ async function refreshStore() {   // situação real: botão manual + horário a
   try { Store.open = await api("rpc/store_open", { method: "POST", body: "{}" }); } catch (e) {}
   renderStore();
 }
-function logout() { Orders.stop(); Auth.s = null; localStorage.removeItem("adminSession"); $("#app").hidden = true; $("#login").hidden = false; }
+let storeTimer;   // um único timer do status da loja (não acumula a cada login)
+function logout() { Orders.stop(); Sound.stop(); clearInterval(storeTimer); storeTimer = null; Auth.s = null; localStorage.removeItem("adminSession"); $("#app").hidden = true; $("#login").hidden = false; }
 
 async function boot() {
   $("#login").hidden = true; $("#app").hidden = false;
   try { Auth.role = (await api(`staff?select=role&user_id=eq.${claim().sub}`))[0]?.role; } catch (e) {}
   if (!Auth.role) { logout(); $("#lerr").textContent = "Este usuário não faz parte da equipe."; return; }
-  await refreshStore(); setInterval(refreshStore, 60000); Orders.start(); route();
+  await refreshStore(); clearInterval(storeTimer); storeTimer = setInterval(refreshStore, 60000); Orders.start(); route();
   try { await navigator.wakeLock?.request("screen"); } catch (e) {}   // mantém a tela acesa na cozinha
 }
 
 $("#login").onsubmit = async e => {
   e.preventDefault(); $("#lerr").textContent = "";
   if (!backendOn()) return ($("#lerr").textContent = "Preencha js/api.js com a URL e a chave do Supabase.");
-  try { await authCall({ email: loginId($("#email").value), password: $("#pass").value }, "password"); boot(); } catch (err) { $("#lerr").textContent = err.message; }
+  Sound.unlock();
+  try {
+    await authCall({ email: loginId($("#email").value), password: $("#pass").value }, "password");
+    if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+    boot();
+  } catch (err) { $("#lerr").textContent = err.message; }
 };
 $("#out").onclick = logout;
 $("#back").onclick = () => (location.hash = "");

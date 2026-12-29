@@ -7,13 +7,14 @@ const Print = {
     const W = this.cols(), line = "-".repeat(W), ctr = t => " ".repeat(Math.max(0, (W - t.length) >> 1)) + t;
     const row = (l, r) => l.slice(0, W - r.length - 1).padEnd(W - r.length) + r;
     const wrap = t => (String(t).match(new RegExp(`.{1,${W}}(?:\\s+|$)`, "g")) || [""]).map(x => x.trim());
-    const pay = { pix: "Pix (PAGO)", cash: o.change_for ? `Dinheiro - troco p/ ${brl(o.change_for)} (levar ${brl(o.change_for - o.total)})` : "Dinheiro - sem troco", card: `Cartao ${o.card_type || ""} (maquininha)` }[o.payment];
+    const pay = { pix: o.status === "awaiting_payment" ? "Pix - AGUARDANDO PAGAMENTO (nao preparar)" : "Pix (PAGO)", cash: o.change_for ? `Dinheiro - troco p/ ${brl(o.change_for)} (levar ${brl(o.change_for - o.total)})` : "Dinheiro - sem troco", card: `Cartao ${o.card_type || ""} (maquininha)` }[o.payment];
     return [ctr("ESPACO BURGUER"), ctr(`PEDIDO #${o.id}  ${hhmm(o.created_at)}`), line,
       ...wrap(`Cliente: ${o.customer_name}`), `Tel: ${o.customer_phone}`,
       ...wrap(`End: ${o.street}, ${o.house_number || "s/n"}${o.complement ? " - " + o.complement : ""}`), ...wrap(`Bairro: ${o.neighborhood}`),
       ...(o.lat ? [`Mapa: google.com/maps?q=${o.lat},${o.lng}`] : []), line,
-      ...o.order_items.flatMap(i => [row(`${i.qty}x ${i.name}`, brl(i.unit_price * i.qty)), ...(i.addons || []).map(a => `   + ${a.name}`)]), line,
-      row("Subtotal", brl(o.subtotal)), row("Entrega", brl(o.delivery_fee)), row("TOTAL", brl(o.total)), line, ...wrap(`Pagamento: ${pay}`), "", "", ""];
+      ...o.order_items.flatMap(i => [row(`${i.qty}x ${i.name}`, brl(i.unit_price * i.qty)), ...(i.addons || []).map(a => `   + ${a.name}`), ...(i.note ? wrap(`   OBS: ${i.note}`) : [])]), line,
+      row("Subtotal", brl(o.subtotal)), row("Entrega", brl(o.delivery_fee)), ...(Number(o.discount) > 0 ? [row(`Desconto${o.coupon_code ? " " + o.coupon_code : ""}`, "-" + brl(o.discount))] : []),
+      row("TOTAL", brl(o.total)), line, ...wrap(`Pagamento: ${pay}`), ...(o.note ? wrap(`Obs do pedido: ${o.note}`) : []), "", "", ""];
   },
   send(o) { this.browserPrint(this.lines(o)); },
   browserPrint(lines) {

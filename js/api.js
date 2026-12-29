@@ -26,6 +26,7 @@ async function rpc(name, args) {
 }
 const createOrder = payload => rpc("create_order", { payload });
 const getOrderStatus = token => rpc("get_order_status", { p_token: token });
+const previewCoupon = (code, subtotal, fee) => rpc("coupon_preview", { p_code: code, p_subtotal: subtotal, p_fee: fee });
 
 // ---------- Cardápio ----------
 async function rest(path) {

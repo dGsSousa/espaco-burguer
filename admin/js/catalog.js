@@ -1,6 +1,9 @@
 // Cadastro de produtos, categorias, adicionais e bairros (um editor genérico, configurado por tabela).
 // Para criar um novo cadastro, basta adicionar uma entrada em SCHEMAS (ver modules.js para o botão).
-// Campo: [coluna, rótulo, tipo (text|money|number|bool|select|image), obrigatório]
+// Campo: [coluna, rótulo, tipo (text|money|number|bool|select|image|datetime), obrigatório, opções do select]
+const toLocal = iso => { if (!iso) return ""; const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+const fromLocal = v => (v ? new Date(v).toISOString() : null);
+const couponFmt = c => c.discount_type === "percent" ? `${Number(c.discount_value)}%` : c.discount_type === "fixed" ? brl(c.discount_value) : "Frete grátis";
 const SCHEMAS = {
   products: { title: "Produtos", pk: "id", order: "category_id.asc.nullsfirst,position.asc", toggle: "available", add: "Novo produto",
     sub: (r, ctx) => `${esc(ctx.cats[r.category_id] || "Só no carrossel")}${r.is_featured ? " · ⭐ destaque" : ""}`, right: r => brl(r.price), thumb: r => r.image_url ? `<img src="${esc(r.image_url)}" alt="" loading="lazy">` : esc(r.emoji || "🍔"),
@@ -12,9 +15,17 @@ const SCHEMAS = {
   addons: { title: "Adicionais", pk: "id", order: "position.asc", toggle: "available", add: "Novo adicional", sub: () => "Valem só para hambúrgueres", right: r => brl(r.price), thumb: () => "➕",
     fields: [["name", "Nome", "text", 1], ["price", "Preço (R$)", "money", 1], ["position", "Ordem", "number"], ["available", "Disponível", "bool"]] },
   neighborhoods: { title: "Regiões de entrega", pk: "name", order: "fee.asc", toggle: "active", add: "Novo bairro", sub: () => "", right: r => brl(r.fee), thumb: () => "📍",
-    fields: [["name", "Bairro", "text", 1], ["fee", "Taxa de entrega (R$)", "money", 1], ["active", "Atendemos este bairro", "bool"]] }
+    fields: [["name", "Bairro", "text", 1], ["fee", "Taxa de entrega (R$)", "money", 1], ["active", "Atendemos este bairro", "bool"]] },
+  coupons: { title: "Cupons", pk: "id", order: "active.desc,id.asc", toggle: "active", add: "Novo cupom", code: 1, defaultOff: 1,
+    sub: c => `${esc(c.description || "Sem descrição")}${Number(c.min_subtotal) > 0 ? ` · mín. ${brl(c.min_subtotal)}` : ""} · ${c.used_count || 0}${c.max_uses ? "/" + c.max_uses : ""} usos${c.expires_at ? ` · até ${new Date(c.expires_at).toLocaleDateString("pt-BR")}` : ""}`,
+    right: c => couponFmt(c), thumb: () => "🏷️",
+    fields: [["id", "Código (maiúsculas, sem espaços)", "text", 1], ["description", "Descrição (aparece para o cliente)", "text"],
+      ["discount_type", "Tipo de desconto", "select", 1, [["percent", "Percentual (%)"], ["fixed", "Valor fixo (R$)"], ["free_delivery", "Frete grátis"]]],
+      ["discount_value", "Valor (% ou R$) — 0 se frete grátis", "number", 1], ["min_subtotal", "Mínimo em produtos (R$)", "number"],
+      ["max_uses", "Limite de usos (vazio = ilimitado)", "number"], ["starts_at", "Início (opcional)", "datetime"], ["expires_at", "Fim (opcional)", "datetime"],
+      ["active", "Ativo (desligado = não funciona para clientes)", "bool"]] }
 };
-const NULLABLE = new Set(["image_url", "featured_bg", "emoji", "category_id"]);
+const NULLABLE = new Set(["image_url", "featured_bg", "emoji", "category_id", "max_uses", "starts_at", "expires_at"]);
 const slug = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24);
 
 // Reduz a foto (máx. 900 px) e envia para o Storage do Supabase; devolve o link público
@@ -32,7 +43,7 @@ async function uploadImage(file) {
 const Catalog = {
   async view(el, name) {
     const S = SCHEMAS[name];
-    el.innerHTML = (name === "neighborhoods" ? "" : `<nav class="tabs">${["products", "categories", "addons"].map(k => `<button data-tab="${k}" class="${k === name ? "on" : ""}">${SCHEMAS[k].title}</button>`).join("")}</nav>`)
+    el.innerHTML = (name === "neighborhoods" ? "" : `<nav class="tabs">${["products", "categories", "addons", "coupons"].map(k => `<button data-tab="${k}" class="${k === name ? "on" : ""}">${SCHEMAS[k].title}</button>`).join("")}</nav>`)
       + `<div class="bar"><input id="q" type="search" placeholder="Buscar…"><button class="btn hot" id="new">+ ${S.add}</button></div><div id="rows"><p class="hint">Carregando…</p></div>`;
     let rows = [], cats = [];
     const draw = () => {
@@ -64,14 +75,15 @@ const Catalog = {
   },
   form(name, row, cats, done) {
     const S = SCHEMAS[name], m = document.createElement("div"); m.className = "modal";
-    const field = ([k, label, type, req]) => {
-      const v = row ? row[k] : type === "bool" ? ["available", "active"].includes(k) : type === "number" ? 0 : "", id = "f_" + k;
+    const field = ([k, label, type, req, sel]) => {
+      const v = row ? row[k] : type === "bool" ? (S.defaultOff ? false : ["available", "active"].includes(k)) : type === "select" ? (sel?.[0]?.[0] || "") : type === "number" ? (NULLABLE.has(k) ? "" : 0) : "", id = "f_" + k;
       if (type === "bool") return `<label class="chk"><input type="checkbox" id="${id}" ${v ? "checked" : ""}> ${label}</label>`;
-      if (type === "select") return `<label>${label}<select id="${id}"><option value="">— nenhuma (só carrossel) —</option>${cats.map(c => `<option value="${esc(c.id)}" ${c.id === v ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>`;
+      if (type === "select") return `<label>${label}${req ? " *" : ""}<select id="${id}">${sel ? sel.map(([ov, ol]) => `<option value="${esc(ov)}" ${ov === v ? "selected" : ""}>${esc(ol)}</option>`).join("") : `<option value="">— nenhuma (só carrossel) —</option>${cats.map(c => `<option value="${esc(c.id)}" ${c.id === v ? "selected" : ""}>${esc(c.name)}</option>`).join("")}`}</select></label>`;
       if (type === "image") return `<div class="img"><div class="pv" id="pv">${v ? `<img src="${esc(v)}" alt="">` : "Sem foto"}</div><input type="hidden" id="${id}" value="${esc(v || "")}"><input type="file" id="file" accept="image/*" hidden>
         <button type="button" class="btn" id="pick">📷 Escolher foto</button><button type="button" class="btn" id="rmimg">Remover</button></div>`;
+      if (type === "datetime") return `<label>${label}<input id="${id}" type="datetime-local" value="${esc(toLocal(v))}"></label>`;
       const shown = type === "money" && row ? Number(v).toFixed(2).replace(".", ",") : v;
-      return `<label>${label}${req ? " *" : ""}<input id="${id}" type="${type === "number" ? "number" : "text"}" ${type === "money" ? 'inputmode="decimal"' : ""} value="${esc(shown)}" ${req ? "required" : ""} ${row && S.pk === k ? "disabled" : ""}></label>`;
+      return `<label>${label}${req ? " *" : ""}<input id="${id}" type="${type === "number" ? "number" : "text"}" ${type === "number" ? 'step="0.01"' : ""} ${type === "money" ? 'inputmode="decimal"' : ""} value="${esc(shown)}" ${req ? "required" : ""} ${row && S.pk === k ? "disabled" : ""}></label>`;
     };
     m.innerHTML = `<form><h3>${row ? "Editar" : S.add}</h3>${S.fields.map(field).join("")}<p class="ferr"></p>
       <div class="acts">${row ? `<button type="button" class="del" id="del">Excluir</button>` : ""}<button type="button" id="cancel">Cancelar</button><button class="hot">Salvar</button></div></form>`;
@@ -96,11 +108,17 @@ const Catalog = {
       const body = {};
       S.fields.forEach(([k, , type]) => {
         const f = $("#f_" + k, m);
-        body[k] = type === "bool" ? f.checked : type === "money" ? money(f.value) : type === "number" ? +f.value || 0 : f.value.trim() || (NULLABLE.has(k) ? null : "");
+        body[k] = type === "bool" ? f.checked : type === "money" ? money(f.value) : type === "datetime" ? fromLocal(f.value) : type === "number" ? (f.value === "" && NULLABLE.has(k) ? null : +f.value || 0) : f.value.trim() || (NULLABLE.has(k) ? null : "");
       });
       try {
         if (row) { if (S.pk === "name") delete body.name; await save(`${name}?${S.pk}=eq.${encodeURIComponent(row[S.pk])}`, "PATCH", body); }
-        else { if (S.pk === "id") body.id = slug(body.name) + (S.slug ? "" : "-" + Math.random().toString(36).slice(2, 5)); await save(name, "POST", body); }
+        else {
+          if (S.pk === "id") {
+            if (S.code) { body.id = String(body.id || "").replace(/[^A-Za-z0-9_-]/g, "").toUpperCase().slice(0, 24); if (!body.id) throw new Error("Informe o código do cupom."); }
+            else body.id = slug(body.name) + (S.slug ? "" : "-" + Math.random().toString(36).slice(2, 5));
+          }
+          await save(name, "POST", body);
+        }
         close(); toast("Salvo ✔"); done();
       } catch (x) { err(x.message); }
     };
