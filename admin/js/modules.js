@@ -55,7 +55,7 @@ async function boot() {
 $("#login").onsubmit = async e => {
   e.preventDefault(); $("#lerr").textContent = "";
   if (!backendOn()) return ($("#lerr").textContent = "Preencha js/api.js com a URL e a chave do Supabase.");
-  try { await authCall({ email: $("#email").value, password: $("#pass").value }, "password"); boot(); } catch (err) { $("#lerr").textContent = err.message; }
+  try { await authCall({ email: loginId($("#email").value), password: $("#pass").value }, "password"); boot(); } catch (err) { $("#lerr").textContent = err.message; }
 };
 $("#out").onclick = logout;
 $("#back").onclick = () => (location.hash = "");

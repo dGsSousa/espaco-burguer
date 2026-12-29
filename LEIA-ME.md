@@ -9,3 +9,4 @@
 - Chave do Google: no Google Cloud, restrinja a "Sites" (seu domínio e http://localhost:8080/*) e só à Maps JavaScript API.
 - `entrega/`: app do motoboy (`seusite.com/entrega/`). Crie o usuário em Authentication > Users e rode no SQL Editor:
   `insert into staff (user_id, role) values ('UUID-DO-USUARIO', 'courier');`
+- Login dos painéis: só nome + senha. Criar usuário: Supabase > Authentication > Users > Add user, com e-mail `nome@espacoburguer.app` (nome em minúsculas, sem acento, espaço vira ponto) e "Auto Confirm User" marcado; depois `insert into staff (user_id, role) values ('UUID', 'admin'|'kitchen'|'courier');`

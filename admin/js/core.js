@@ -5,12 +5,15 @@ const brl = v => Number(v || 0).toLocaleString("pt-BR", { style: "currency", cur
 const hhmm = iso => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const money = s => { s = String(s).trim(); return (s.includes(",") ? parseFloat(s.replace(/\./g, "").replace(",", ".")) : parseFloat(s)) || 0; };
 
+const STAFF_DOMAIN = "espacoburguer.app";   // o usuário digita só o nome; por trás vira "nome@espacoburguer.app"
+const loginId = u => { u = u.trim(); return u.includes("@") ? u : u.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "") + "@" + STAFF_DOMAIN; };
+
 const Auth = { s: null, role: null };
 try { Auth.s = JSON.parse(localStorage.getItem("adminSession")); } catch (e) {}
 async function authCall(body, type) {
   const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=${type}`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY }, body: JSON.stringify(body) });
   const d = await r.json();
-  if (!r.ok) throw new Error(d.error_description || d.msg || "Falha no login");
+  if (!r.ok) throw new Error(/invalid login/i.test(d.msg || d.error_description || "") ? "Usuário ou senha incorretos." : d.error_description || d.msg || "Falha no login");
   Auth.s = { token: d.access_token, refresh: d.refresh_token, exp: Date.now() + d.expires_in * 1000 };
   localStorage.setItem("adminSession", JSON.stringify(Auth.s));
 }

@@ -27,7 +27,7 @@ h2{font-size:13px;letter-spacing:.1em;color:var(--y);margin:16px 0 8px;text-tran
 <body>
 <form id="login" onsubmit="return false">
   <h1>Entregas · Espaço Burguer</h1>
-  <input id="email" type="email" placeholder="E-mail" autocomplete="username" required>
+  <input id="email" type="text" placeholder="Usuário (seu nome)" autocomplete="username" autocapitalize="none" autocorrect="off" required>
   <input id="pass" type="password" placeholder="Senha" autocomplete="current-password" required>
   <p id="lerr" style="color:#ff6b6b"></p>
   <button class="cta">Entrar</button>
@@ -41,13 +41,15 @@ h2{font-size:13px;letter-spacing:.1em;color:var(--y);margin:16px 0 8px;text-tran
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);   // dados do cliente nunca entram como HTML
 const brl = v => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const STAFF_DOMAIN = "espacoburguer.app";   // o usuário digita só o nome; por trás vira "nome@espacoburguer.app"
+const loginId = u => { u = u.trim(); return u.includes("@") ? u : u.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "") + "@" + STAFF_DOMAIN; };
 let session = null, known = null, timer;
 try { session = JSON.parse(localStorage.getItem("courierSession")); } catch (e) {}
 
 async function auth(body, type) {
   const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=${type}`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY }, body: JSON.stringify(body) });
   const d = await r.json();
-  if (!r.ok) throw new Error(d.error_description || d.msg || "Falha no login");
+  if (!r.ok) throw new Error(/invalid login/i.test(d.msg || d.error_description || "") ? "Usuário ou senha incorretos." : d.error_description || d.msg || "Falha no login");
   session = { token: d.access_token, refresh: d.refresh_token, exp: Date.now() + d.expires_in * 1000 };
   localStorage.setItem("courierSession", JSON.stringify(session));
 }
@@ -97,7 +99,7 @@ async function start() {
 }
 $("#login").onsubmit = async e => {
   e.preventDefault(); $("#lerr").textContent = "";
-  try { await auth({ email: $("#email").value, password: $("#pass").value }, "password"); beep(); start(); }
+  try { await auth({ email: loginId($("#email").value), password: $("#pass").value }, "password"); beep(); start(); }
   catch (err) { $("#lerr").textContent = err.message; }
 };
 $("#out").onclick = logout;
