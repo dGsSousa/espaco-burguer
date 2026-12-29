@@ -1,7 +1,8 @@
 # Espaço Burguer · delivery
 
 - `index.html` + `css/` + `js/`: cardápio do cliente (PWA). Dados do cardápio vêm do Supabase; `js/data.js` é só reserva.
-- `admin/`: app da cozinha e gestão (`seusite.com/admin/`).
+- `admin/`: painel da cozinha e gestão (`seusite.com/admin/`). Telas em `admin/js/`: `orders.js` (pedidos), `catalog.js` (cadastros), `reports.js`, `print.js` (impressora).
+  Para adicionar um botão/módulo novo, inclua uma linha em `MODULES` no `admin/js/modules.js`. Para um novo cadastro, inclua uma entrada em `SCHEMAS` no `catalog.js`.
 - `supabase/`: rode no SQL Editor, em ordem: 01, 02, 03, 04, 05.
 - Configurações: `js/api.js` (Supabase) e `js/data.js` (`STORE`: WhatsApp, coordenadas da loja, chave do Google Maps).
 - Testar local: `python3 -m http.server 8080` e abrir http://localhost:8080
