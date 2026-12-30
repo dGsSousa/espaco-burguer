@@ -175,7 +175,6 @@ h2 i{
 }
 .iname{min-width:0;color:var(--text-2);font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
 .iname small{display:block;margin-top:2px;color:var(--mut);font-size:12.5px;line-height:1.4}
-.iname small.item-note{color:#f3dc99}
 .nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .nav a{
   display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 8px;
@@ -285,13 +284,13 @@ function pay(o) {   // o que o motoboy precisa cobrar / levar
 }
 function card(o) {
   const go = o.status === "out_for_delivery", [cls, txt] = pay(o), ph = esc(o.customer_phone), addr = `${esc(o.street)}, ${esc(o.house_number || "s/n")}${o.complement ? " - " + esc(o.complement) : ""}`;
-  const items = (o.order_items || []).map(i => `<li><span class="qty">${i.qty}×</span><span class="iname">${esc(i.name)}${i.addons?.length ? `<small>+ ${i.addons.map(a => esc(a.name)).join(", ")}</small>` : ""}${i.note ? `<small class="item-note">📝 ${esc(i.note)}</small>` : ""}</span></li>`).join("");
+  const items = (o.order_items || []).map(i => `<li><span class="qty">${i.qty}×</span><span class="iname">${esc(i.name)}${i.addons?.length ? `<small>+ ${i.addons.map(a => esc(a.name)).join(", ")}</small>` : ""}</span></li>`).join("");
   return `<article class="o ${go ? "go" : "wait"}">
     <div class="o-top"><div class="o-title"><b class="o-id">#${o.id}</b><span class="tag">${go ? "Em entrega" : "Aguardando saída"}</span></div><span class="bairro">${esc(o.neighborhood)}</span></div>
     <p class="addr">${addr}</p>
     <p class="client"><span class="ico" aria-hidden="true">👤</span><b>${esc(o.customer_name)}</b></p>
     <div class="pay ${cls}"><span class="pay-ico" aria-hidden="true">${cls === "ok" ? "✅" : "💵"}</span><div><small>${cls === "ok" ? "Pagamento" : "Cobrar na entrega"}</small><b>${txt}</b></div></div>
-    ${o.note ? `<p class="obs"><b>Observação do pedido</b>${esc(o.note)}</p>` : ""}
+    ${o.note ? `<p class="obs"><b>Observação para o entregador</b>${esc(o.note)}</p>` : ""}
     <ul class="items">${items}</ul>
     <div class="nav"><a href="${gmaps(o)}" target="_blank" rel="noopener">📍 Google Maps</a><a href="${waze(o)}" target="_blank" rel="noopener">🧭 Waze</a>
       <a href="tel:${ph}">📞 Ligar</a><a href="https://wa.me/55${ph}" target="_blank" rel="noopener">💬 WhatsApp</a></div>

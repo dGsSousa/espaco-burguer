@@ -43,7 +43,7 @@ const Orders = {
       : "";
     const late = mins >= (o.status === "out_for_delivery" ? 45 : 20);
     const pay = { pix: "Pix", cash: o.change_for ? `Dinheiro (troco p/ ${brl(o.change_for)})` : "Dinheiro (sem troco)", card: `Cartão ${esc(o.card_type || "")}` }[o.payment];
-    const items = (o.order_items || []).map(i => `<li><span class="it-q">${i.qty}×</span><span class="it-name">${esc(i.name)}${i.addons?.length ? `<small>+ ${i.addons.map(a => esc(a.name)).join(", ")}</small>` : ""}${i.note ? `<small class="note">📝 ${esc(i.note)}</small>` : ""}</span></li>`).join("");
+    const items = (o.order_items || []).map(i => `<li><span class="it-q">${i.qty}×</span><span class="it-name">${esc(i.name)}${i.addons?.length ? `<small>+ ${i.addons.map(a => esc(a.name)).join(", ")}</small>` : ""}${i.note ? `<small class="note">Cozinha: ${esc(i.note)}</small>` : ""}</span></li>`).join("");
     const maps = o.lat ? `<a href="https://www.google.com/maps?q=${o.lat},${o.lng}" target="_blank" rel="noopener">Ver no mapa</a>` : "";
     return `<article class="o s-${o.status}${ready ? " ready" : ""}${late ? " late" : ""}">
       <div class="o-head">
@@ -55,7 +55,6 @@ const Orders = {
         <a class="o-wa" href="https://wa.me/55${esc(o.customer_phone)}" target="_blank" rel="noopener" aria-label="Abrir WhatsApp de ${esc(o.customer_name)}">WhatsApp</a>
       </div>
       <p class="o-addr"><span class="o-ico" aria-hidden="true">📍</span><span>${esc(o.street)}, ${esc(o.house_number || "s/n")}${o.complement ? " - " + esc(o.complement) : ""} · ${esc(o.neighborhood)}${maps ? ` · ${maps}` : ""}</span></p>
-      ${o.note ? `<p class="o-note">📝 <b>Observação:</b> ${esc(o.note)}</p>` : ""}
       <ul class="o-items">${items}</ul>
       <div class="o-pay"><span>${pay}${Number(o.discount) > 0 ? ` · cupom ${esc(o.coupon_code || "")} (- ${brl(o.discount)})` : ""}</span><b>${brl(o.total)}</b></div>
       <div class="btns">${nx ? `<button class="go" type="button" data-id="${o.id}" data-to="${nx[0]}">${nx[1]}</button>` : ""}${readyBtn}<button class="print" type="button" data-print="${o.id}" aria-label="Imprimir pedido #${o.id}" title="Imprimir">🖨️</button><button class="no" type="button" data-id="${o.id}" data-to="cancelled">Cancelar</button></div>

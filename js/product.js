@@ -15,7 +15,7 @@ function openProduct(id) {
     </div>
     <div><h2>${esc(p.name)}</h2><p class="hint">${esc(p.desc)}</p><b class="pm-price">${brl(p.price)}</b></div>`
     + (extras ? `<h3>ADICIONAIS</h3>` + ADDON_LIST.map(a => `<label class="addon"><input type="checkbox" value="${esc(a.id)}"><span>${esc(a.name)}</span><b>+ ${brl(a.price)}</b></label>`).join("") : "")
-    + `<label class="obs">Observação do item (opcional)<textarea id="pmNote" maxlength="140" rows="2" placeholder="Ex.: sem cebola, ponto da carne…"></textarea></label>`;
+    + `<label class="obs">Observação para a cozinha (opcional)<textarea id="pmNote" maxlength="140" rows="2" placeholder="Ex.: sem cebola, ponto da carne, sem molho…"></textarea></label>`;
   pmBody.scrollTop = 0; renderPmFoot();
   pmReturn = document.activeElement;
   pm.classList.add("open"); document.body.style.overflow = "hidden";

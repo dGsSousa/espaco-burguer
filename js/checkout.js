@@ -94,7 +94,7 @@ function showBag(animate = true) {
     ? `<p class="hint">Revise os itens antes de continuar.</p>` + lines.map(({ key, item: i, qty, addons, unit, note }) => { const img = safeUrl(i.img); return `
       <div class="line" data-line="${esc(key)}">
         <div class="lthumb" ${img ? `style="background-image:url(${esc(img)})"` : ""}>${img ? "" : esc(i.emoji || "🍔")}</div>
-        <div class="linfo"><b>${esc(i.name)}</b><small>${addons.length ? addons.map(a => "+ " + esc(a.name)).join(", ") + " · " : ""}${brl(unit)} cada</small>${note ? `<small class="item-note">📝 ${esc(note)}</small>` : ""}
+        <div class="linfo"><b>${esc(i.name)}</b><small>${addons.length ? addons.map(a => "+ " + esc(a.name)).join(", ") + " · " : ""}${brl(unit)} cada</small>${note ? `<small class="item-note">Cozinha: ${esc(note)}</small>` : ""}
           <div class="qty"><button type="button" data-q="-1" data-id="${esc(key)}" aria-label="Diminuir quantidade de ${esc(i.name)}">−</button><span class="qty-n">${qty}</span><button type="button" data-q="1" data-id="${esc(key)}" aria-label="Aumentar quantidade de ${esc(i.name)}">+</button></div></div>
         <b class="lprice">${brl(unit * qty)}</b>
       </div>`; }).join("") + `<button class="ghost" data-close type="button">+ Adicionar mais itens</button>`
@@ -136,8 +136,9 @@ function showCheckout() {
     <section class="grp"><h3>🏷️ Cupom de desconto</h3>
     <div class="row2"><label>Código do cupom<input id="f-coupon" autocomplete="off" autocapitalize="characters" placeholder="Ex.: BEMVINDO10"></label><button class="ghost" id="applyCoupon" type="button">Aplicar</button></div>
     <small class="hint" id="couponMsg"></small></section>
-    <section class="grp"><h3>📝 Observações do pedido</h3>
-    <label>Algum detalhe para a cozinha ou para a entrega? (opcional)<textarea id="f-note" maxlength="300" rows="2" placeholder="Ex.: tocar o interfone, embalagem separada…"></textarea></label></section>`;
+    <section class="grp"><h3>🛵 Observação para o entregador</h3>
+    <label>Algum detalhe para a entrega? (opcional)<textarea id="f-note" maxlength="300" rows="2" placeholder="Ex.: tocar o interfone, portão azul, deixar na portaria…"></textarea></label>
+    <small class="hint">Para alterações nos produtos (ex.: sem cebola), use a observação ao adicionar o item.</small></section>`;
   Object.entries(FIELDS).forEach(([id, k]) => ($("#" + id).value = order[k] || ""));
   if (order.pay) sBody.querySelector(`[name=pay][value=${order.pay}]`).checked = true;
   $("#f-remember").checked = order.remember;
@@ -237,13 +238,13 @@ function showErrors(errs) {
 }
 function buildSummary() {
   const pay = { pix: "Pix", cash: order.noChange ? "Dinheiro (sem troco)" : `Dinheiro (troco para ${brl(moneyToNumber(order.change))})`, card: `Cartão de ${order.cardType} (maquininha na entrega)` }[order.pay];
-  return [`*Novo pedido - Espaço Burguer*`, ...cartLines().map(l => `${l.qty}x ${l.item.name}${l.addons.length ? " (+ " + l.addons.map(a => a.name).join(", ") + ")" : ""}${l.note ? ` [obs: ${l.note}]` : ""} - ${brl(l.unit * l.qty)}`), ``,
+  return [`*Novo pedido - Espaço Burguer*`, ...cartLines().map(l => `${l.qty}x ${l.item.name}${l.addons.length ? " (+ " + l.addons.map(a => a.name).join(", ") + ")" : ""}${l.note ? ` [cozinha: ${l.note}]` : ""} - ${brl(l.unit * l.qty)}`), ``,
     `Subtotal: ${brl(subtotal())}`, `Taxa de entrega (${order.bairro}): ${brl(feeOf())}`,
     ...(discountOf() > 0 ? [`Desconto (${appliedCoupon.code}): - ${brl(discountOf())}`] : []), `*Total: ${brl(totalOf())}*`, ``,
     `*Cliente:* ${order.name} - ${order.phone}`,
     `*Endereço:* ${order.street}, ${order.number || "s/n"}${order.comp ? " - " + order.comp : ""} - ${order.bairro}`,
     order.coords ? `*Local exato:* ${mapsLink(order.coords)}` : ``, `*Pagamento:* ${pay}`,
-    ...(order.note.trim() ? [`*Observações:* ${order.note.trim()}`] : [])].filter(l => l !== undefined).join("\n");
+    ...(order.note.trim() ? [`*Observação para o entregador:* ${order.note.trim()}`] : [])].filter(l => l !== undefined).join("\n");
 }
 const buildPayload = () => ({
   hp: $("#f-site")?.value || "", // campo-isca: robôs preenchem, pessoas não

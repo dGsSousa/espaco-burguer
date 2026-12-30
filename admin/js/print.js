@@ -12,9 +12,9 @@ const Print = {
       ...wrap(`Cliente: ${o.customer_name}`), `Tel: ${o.customer_phone}`,
       ...wrap(`End: ${o.street}, ${o.house_number || "s/n"}${o.complement ? " - " + o.complement : ""}`), ...wrap(`Bairro: ${o.neighborhood}`),
       ...(o.lat ? [`Mapa: google.com/maps?q=${o.lat},${o.lng}`] : []), line,
-      ...o.order_items.flatMap(i => [row(`${i.qty}x ${i.name}`, brl(i.unit_price * i.qty)), ...(i.addons || []).map(a => `   + ${a.name}`), ...(i.note ? wrap(`   OBS: ${i.note}`) : [])]), line,
+      ...o.order_items.flatMap(i => [row(`${i.qty}x ${i.name}`, brl(i.unit_price * i.qty)), ...(i.addons || []).map(a => `   + ${a.name}`), ...(i.note ? wrap(`   COZINHA: ${i.note}`) : [])]), line,
       row("Subtotal", brl(o.subtotal)), row("Entrega", brl(o.delivery_fee)), ...(Number(o.discount) > 0 ? [row(`Desconto${o.coupon_code ? " " + o.coupon_code : ""}`, "-" + brl(o.discount))] : []),
-      row("TOTAL", brl(o.total)), line, ...wrap(`Pagamento: ${pay}`), ...(o.note ? wrap(`Obs do pedido: ${o.note}`) : []), "", "", ""];
+      row("TOTAL", brl(o.total)), line, ...wrap(`Pagamento: ${pay}`), "", "", ""];
   },
   send(o) { this.browserPrint(this.lines(o)); },
   browserPrint(lines) {
