@@ -51,7 +51,7 @@ async function loadMenu() {
     categories: cats,
     addons: addons.map(x => ({ id: x.id, name: x.name, price: Number(x.price) })),
     products: prods.filter(p => p.category_id).map(item),
-    combos: prods.filter(p => p.is_featured && p.available).map(item),
+    combos: prods.filter(p => (p.is_featured || !p.category_id) && p.available).map(item),
     neighborhoods: hoods.map(n => ({ name: n.name, fee: Number(n.fee) })),
     store: { whatsapp: settings?.whatsapp, lat: settings?.lat, lng: settings?.lng, isOpen: open === null ? settings?.is_open !== false : open }
   };

@@ -5,13 +5,12 @@ const toLocal = iso => { if (!iso) return ""; const d = new Date(iso); return ne
 const fromLocal = v => (v ? new Date(v).toISOString() : null);
 const couponFmt = c => c.discount_type === "percent" ? `${Number(c.discount_value)}%` : c.discount_type === "fixed" ? brl(c.discount_value) : "Frete grátis";
 const SCHEMAS = {
-  products: { title: "Produtos", pk: "id", order: "category_id.asc.nullsfirst,position.asc", toggle: "available", add: "Novo produto",
+  products: { title: "Produtos", pk: "id", order: "position.asc,id.asc", toggle: "available", add: "Novo produto", drag: 1,
     sub: (r, ctx) => `${esc(ctx.cats[r.category_id] || "Só no carrossel")}${r.is_featured ? " · ⭐ destaque" : ""}`, right: r => brl(r.price), thumb: r => r.image_url ? `<img src="${esc(r.image_url)}" alt="" loading="lazy">` : esc(r.emoji || "🍔"),
     fields: [["name", "Nome", "text", 1], ["description", "Descrição", "text"], ["price", "Preço (R$)", "money", 1], ["category_id", "Categoria", "select"], ["image_url", "Foto", "image"],
-      ["emoji", "Emoji (aparece se não houver foto)", "text"], ["is_featured", "Mostrar no carrossel de combos", "bool"], ["featured_bg", "Cor do destaque (CSS, opcional)", "text"],
-      ["position", "Ordem na lista", "number"], ["available", "Disponível (desmarque se esgotou)", "bool"]] },
-  categories: { title: "Categorias", pk: "id", order: "position.asc", toggle: "active", add: "Nova categoria", slug: 1, sub: () => "", right: r => `Ordem ${r.position}`, thumb: () => "🗂️",
-    fields: [["name", "Nome", "text", 1], ["position", "Ordem", "number"], ["active", "Ativa", "bool"]] },
+      ["is_featured", "Mostrar no carrossel de combos", "bool"], ["available", "Disponível (desmarque se esgotou)", "bool"]] },
+  categories: { title: "Categorias", pk: "id", order: "position.asc,id.asc", toggle: "active", add: "Nova categoria", slug: 1, drag: 1, sub: () => "", right: () => "", thumb: () => "🗂️",
+    fields: [["name", "Nome", "text", 1], ["active", "Ativa", "bool"]] },
   addons: { title: "Adicionais", pk: "id", order: "position.asc", toggle: "available", add: "Novo adicional", sub: () => "Valem só para hambúrgueres", right: r => brl(r.price), thumb: () => "➕",
     fields: [["name", "Nome", "text", 1], ["price", "Preço (R$)", "money", 1], ["position", "Ordem", "number"], ["available", "Disponível", "bool"]] },
   neighborhoods: { title: "Regiões de entrega", pk: "name", order: "fee.asc", toggle: "active", add: "Novo bairro", sub: () => "", right: r => brl(r.fee), thumb: () => "📍",
@@ -25,7 +24,7 @@ const SCHEMAS = {
       ["max_uses", "Limite de usos (vazio = ilimitado)", "number"], ["starts_at", "Início (opcional)", "datetime"], ["expires_at", "Fim (opcional)", "datetime"],
       ["active", "Ativo (desligado = não funciona para clientes)", "bool"]] }
 };
-const NULLABLE = new Set(["image_url", "featured_bg", "emoji", "category_id", "max_uses", "starts_at", "expires_at"]);
+const NULLABLE = new Set(["image_url", "category_id", "max_uses", "starts_at", "expires_at"]);
 const slug = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24);
 
 // Reduz a foto (máx. 900 px) e envia para o Storage do Supabase; devolve o link público
@@ -45,24 +44,47 @@ const Catalog = {
     const S = SCHEMAS[name];
     el.innerHTML = (name === "neighborhoods" ? "" : `<nav class="tabs" aria-label="Seções do cadastro">${["products", "categories", "addons", "coupons"].map(k => `<button type="button" data-tab="${k}" class="${k === name ? "on" : ""}" aria-pressed="${k === name}">${SCHEMAS[k].title}</button>`).join("")}</nav>`)
       + `<div class="bar"><input id="q" type="search" placeholder="Buscar…" aria-label="Buscar ${S.title.toLowerCase()}"><button type="button" class="btn hot" id="new">+ ${S.add}</button></div><div id="rows"><p class="hint">Carregando…</p></div>`;
-    let rows = [], cats = [];
+    let rows = [], cats = [], drag = null, savingOrder = false;
+    const qEl = () => $("#q", el), searching = () => !!qEl().value.trim();
     const draw = () => {
-      const q = $("#q", el).value.trim().toLowerCase(), ctx = { cats: Object.fromEntries(cats.map(c => [c.id, c.name])) };
-      const line = r => `<div class="row ${r[S.toggle] ? "" : "off"}"><div class="th">${S.thumb(r)}</div><div class="mid"><div class="mid-top"><b>${esc(r.name ?? r[S.pk])}</b><b class="pr">${S.right(r)}</b></div><small>${S.sub(r, ctx)}</small></div>
+      const q = qEl().value.trim().toLowerCase(), ctx = { cats: Object.fromEntries(cats.map(c => [c.id, c.name])) };
+      const line = r => `<div class="row ${r[S.toggle] ? "" : "off"}" data-row="${esc(r[S.pk])}">${S.drag ? `<button type="button" class="drag" data-drag aria-label="Reordenar ${esc(r.name ?? r[S.pk])}: arraste ou use as setas para cima e para baixo" title="Arraste para cima/baixo ou use as setas ↑ ↓">⠿</button>` : ""}<div class="th">${S.thumb(r)}</div><div class="mid"><div class="mid-top"><b>${esc(r.name ?? r[S.pk])}</b>${S.right(r) ? `<b class="pr">${S.right(r)}</b>` : ""}</div><small>${S.sub(r, ctx)}</small></div>
         <div class="row-actions"><label class="sw" title="Ativar/desativar"><input type="checkbox" data-tg="${esc(r[S.pk])}" ${r[S.toggle] ? "checked" : ""} aria-label="Ativar ou desativar ${esc(r.name)}"><i></i></label><button type="button" class="ed" data-ed="${esc(r[S.pk])}" aria-label="Editar ${esc(r.name)}">✏️</button></div></div>`;
       const shown = rows.filter(r => String(r.name ?? r[S.pk] ?? "").toLowerCase().includes(q));
       const groups = name === "products" ? [...cats.map(c => [c.name, shown.filter(r => r.category_id === c.id)]), ["Só no carrossel", shown.filter(r => !r.category_id)]] : [["", shown]];
-      $("#rows", el).innerHTML = groups.filter(([, g]) => g.length).map(([t, g]) => (t ? `<div class="cat">${esc(t)}</div>` : "") + g.map(line).join("")).join("") || `<p class="empty">Nada por aqui ainda.</p>`;
+      $("#rows", el).innerHTML = groups.filter(([, g]) => g.length).map(([t, g]) => `<div class="cat-group">${t ? `<div class="cat">${esc(t)}</div>` : ""}${g.map(line).join("")}</div>`).join("") || `<p class="empty">Nada por aqui ainda.</p>`;
     };
     const load = async () => {
       try { [rows, cats] = await Promise.all([api(`${name}?select=*&order=${S.order}`), api("categories?select=id,name&order=position.asc")]); draw(); }
       catch (e) { $("#rows", el).innerHTML = `<p class="bad">${esc(e.message)}</p>`; }
     };
+    const saveOrder = async () => {
+      const ids = [...el.querySelectorAll("#rows [data-row]")].map(x => x.dataset.row);
+      if (!ids.length) return;
+      const byId = Object.fromEntries(rows.map(r => [String(r[S.pk]), r])), updates = [];
+      ids.forEach((id, i) => {
+        const r = byId[id]; if (!r) return;
+        const pos = i + 1;
+        if (Number(r.position) !== pos) { r.position = pos; updates.push(save(`${name}?${S.pk}=eq.${encodeURIComponent(id)}`, "PATCH", { position: pos })); }
+      });
+      if (!updates.length) return;
+      savingOrder = true;
+      try { await Promise.all(updates); toast("Ordem atualizada ✔"); }
+      catch (err) { toast(err.message, true); }
+      finally { savingOrder = false; await load(); }
+    };
+    const moveRow = async (row, dir) => {
+      if (!row) return;
+      const group = row.closest(".cat-group"), sib = dir < 0 ? row.previousElementSibling : row.nextElementSibling;
+      if (!group || !sib?.matches("[data-row]")) return;
+      if (dir < 0) group.insertBefore(row, sib); else group.insertBefore(sib, row);
+      await saveOrder();
+    };
     el.onclick = e => {
       const t = e.target.closest("[data-tab]"), ed = e.target.closest("[data-ed]");
       if (t) this.view(el, t.dataset.tab);
-      if (e.target.closest("#new")) this.form(name, null, cats, load);
-      if (ed) this.form(name, rows.find(r => String(r[S.pk]) === ed.dataset.ed), cats, load);
+      if (e.target.closest("#new")) this.form(name, null, cats, load, () => rows);
+      if (ed) this.form(name, rows.find(r => String(r[S.pk]) === ed.dataset.ed), cats, load, () => rows);
     };
     el.oninput = e => { if (e.target.id === "q") draw(); };
     el.onchange = async e => {   // liga/desliga direto na lista (ex.: marcar esgotado)
@@ -71,9 +93,45 @@ const Catalog = {
       try { await save(`${name}?${S.pk}=eq.${encodeURIComponent(k)}`, "PATCH", { [S.toggle]: e.target.checked }); toast(e.target.checked ? "Ativado" : "Desativado"); load(); }
       catch (err) { toast(err.message, true); e.target.checked = !e.target.checked; }
     };
+    el.onpointerdown = e => {
+      if (!S.drag || drag || savingOrder || searching()) return;
+      const h = e.target.closest("[data-drag]"), row = h?.closest("[data-row]"), group = row?.closest(".cat-group");
+      if (!h || !row || !group) return;
+      e.preventDefault();
+      drag = { row, group, startY: e.clientY, moved: false, pointerId: e.pointerId };
+      try { el.setPointerCapture(e.pointerId); } catch (x) {}
+    };
+    el.onpointermove = e => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      if (!drag.moved) {
+        if (Math.abs(e.clientY - drag.startY) < 5) return;
+        drag.moved = true; drag.row.classList.add("dragging");
+      }
+      e.preventDefault();
+      const list = [...drag.group.querySelectorAll("[data-row]")].filter(r => r !== drag.row);
+      const next = list.find(r => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
+      if (next) { if (drag.row.nextElementSibling !== next) drag.group.insertBefore(drag.row, next); }
+      else if (drag.group.lastElementChild !== drag.row) drag.group.append(drag.row);
+    };
+    el.onpointerup = el.onpointercancel = e => {
+      if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
+      const d = drag; drag = null;
+      d.row.classList.remove("dragging");
+      try { el.releasePointerCapture(d.pointerId); } catch (x) {}
+      if (d.moved) saveOrder();
+    };
+    el.onkeydown = async e => {
+      if (!S.drag || searching() || savingOrder || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
+      const h = e.target.closest("[data-drag]");
+      if (!h) return;
+      e.preventDefault();
+      const id = h.closest("[data-row]")?.dataset.row;
+      await moveRow(h.closest("[data-row]"), e.key === "ArrowUp" ? -1 : 1);
+      [...el.querySelectorAll("[data-row]")].find(x => x.dataset.row === id)?.querySelector("[data-drag]")?.focus();
+    };
     load();
   },
-  form(name, row, cats, done) {
+  form(name, row, cats, done, getRows = () => []) {
     const S = SCHEMAS[name], m = document.createElement("div"); m.className = "modal";
     const field = ([k, label, type, req, sel]) => {
       const v = row ? row[k] : type === "bool" ? (S.defaultOff ? false : ["available", "active"].includes(k)) : type === "select" ? (sel?.[0]?.[0] || "") : type === "number" ? (NULLABLE.has(k) ? "" : 0) : "", id = "f_" + k;
@@ -115,6 +173,7 @@ const Catalog = {
       }
     };
     m.onchange = async e => {
+      if (name === "products" && e.target.id === "f_category_id" && !e.target.value) $("#f_is_featured", m).checked = true;
       if (e.target.id !== "file" || !e.target.files[0]) return;
       $("#pv", m).textContent = "Enviando…";
       try { const url = await uploadImage(e.target.files[0]); $("#f_image_url", m).value = url; $("#pv", m).innerHTML = `<img src="${esc(url)}" alt="">`; }
@@ -127,6 +186,14 @@ const Catalog = {
         const f = $("#f_" + k, m);
         body[k] = type === "bool" ? f.checked : type === "money" ? money(f.value) : type === "datetime" ? fromLocal(f.value) : type === "number" ? (f.value === "" && NULLABLE.has(k) ? null : +f.value || 0) : f.value.trim() || (NULLABLE.has(k) ? null : "");
       });
+      const nextPos = getRows().reduce((mx, r) => Math.max(mx, Number(r.position) || 0), 0) + 1;
+      if (name === "products") {
+        if (!body.category_id) body.is_featured = true;   // produto sem categoria é exclusivo do carrossel
+        const catChanged = !row || (row.category_id || null) !== (body.category_id || null);
+        if (catChanged) body.position = nextPos;
+      } else if (name === "categories" && !row) {
+        body.position = nextPos;
+      }
       const submit = $('button[type="submit"]', m);
       submit.disabled = true;
       try {

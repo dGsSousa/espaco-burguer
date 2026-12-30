@@ -24,7 +24,9 @@ async function token() {
 async function api(path, opts = {}) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { ...opts, headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${await token()}`, ...opts.headers } });
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Erro " + r.status);
-  return r.status === 204 ? null : r.json();
+  if (r.status === 204) return null;
+  const text = await r.text();
+  return text ? JSON.parse(text) : null;
 }
 const save = (path, method, body) => api(path, { method, headers: { Prefer: "return=minimal" }, body: body && JSON.stringify(body) });
 const claim = () => JSON.parse(atob(Auth.s.token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));

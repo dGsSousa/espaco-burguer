@@ -32,7 +32,7 @@ function renderHome(el) {
 
 function route() {
   const id = location.hash.slice(1), m = ALL.find(x => x.id === id), el = $("#view");
-  Orders.onUpdate = null; el.onclick = el.onchange = el.oninput = null; el.innerHTML = "";
+  Orders.onUpdate = null; el.onclick = el.onchange = el.oninput = el.onpointerdown = el.onpointermove = el.onpointerup = el.onpointercancel = el.onkeydown = null; el.innerHTML = "";
   if (m?.admin && !isAdmin()) { toast("Apenas o administrador acessa esta área.", true); return (location.hash = ""); }
   $("#back").hidden = $(".logo").hidden = !m; $(".logo").hidden = !!m; $("#title").textContent = m ? m.t : "Espaço Burguer";
   if (!m) { Orders.onUpdate = () => renderHome(el); return renderHome(el); }
