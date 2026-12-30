@@ -87,7 +87,6 @@ input:focus{outline:none;border-color:var(--y);background:#0f2339;box-shadow:0 0
 
 /* App --------------------------------------------------------------------- */
 header.top{
-  position:sticky; top:max(8px,env(safe-area-inset-top)); z-index:30;
   display:flex; align-items:center; gap:10px;
   padding:10px 12px; margin-bottom:16px;
   background:rgba(11,26,45,.92); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
@@ -131,6 +130,7 @@ h2 i{
   box-shadow:0 6px 18px rgba(0,0,0,.22);
 }
 .o.go{--st:var(--g);border-color:rgba(79,227,106,.32);border-left-color:var(--st);box-shadow:0 0 0 1px rgba(79,227,106,.1),0 8px 22px rgba(0,0,0,.26)}
+.o.ready{--st:var(--g);border-color:rgba(79,227,106,.32);border-left-color:var(--st)}
 .o-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 .o-title{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
 .o-id{font-size:20px;line-height:1;letter-spacing:-.02em;font-weight:800;white-space:nowrap}
@@ -140,6 +140,7 @@ h2 i{
   font-size:11.5px;font-weight:800;white-space:nowrap;
 }
 .o.go .tag{background:rgba(79,227,106,.13);border-color:rgba(79,227,106,.36);color:#8df29f}
+.o.ready .tag{background:rgba(79,227,106,.13);border-color:rgba(79,227,106,.36);color:#8df29f}
 .bairro{
   flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.055);
@@ -245,7 +246,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const brl = v => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const STAFF_DOMAIN = "espacoburguer.app";   // o usuário digita só o nome; por trás vira "nome@espacoburguer.app"
 const loginId = u => { u = u.trim(); return u.includes("@") ? u : u.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "") + "@" + STAFF_DOMAIN; };
-let session = null, known = null, timer;
+let session = null, known = null, knownReady = null, timer;
 try { session = JSON.parse(localStorage.getItem("courierSession")); } catch (e) {}
 
 function toast(msg, bad) { const t = $("#toast"); t.textContent = msg; t.className = "show" + (bad ? " bad" : ""); clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = ""), 2600); }
@@ -269,7 +270,7 @@ function tone(f, start, dur = 0.16) { try { const c = audio(), o = c.createOscil
 function chime() { try { clearTimeout(chimeT); rounds = 2; const fire = () => { [988, 1319].forEach((f, i) => tone(f, i * 0.2)); navigator.vibrate?.(200); if (--rounds > 0) chimeT = setTimeout(fire, 950); }; fire(); } catch (e) {} }
 function notify(title, body) { try { if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body, tag: "eb-entrega" }); } catch (e) {} }
 let titleT;
-function flash() { if (!document.hidden) return; clearInterval(titleT); let on = false; titleT = setInterval(() => { document.title = (on = !on) ? "🔔 Nova entrega" : "Entregas · Espaço Burguer"; }, 900); }
+function flash(msg = "🔔 Nova entrega") { if (!document.hidden) return; clearInterval(titleT); let on = false; titleT = setInterval(() => { document.title = (on = !on) ? msg : "Entregas · Espaço Burguer"; }, 900); }
 addEventListener("visibilitychange", () => { if (!document.hidden) { clearInterval(titleT); document.title = "Entregas · Espaço Burguer"; } });
 addEventListener("pointerdown", () => { try { audio(); } catch (e) {} }, { once: true });
 addEventListener("keydown", () => { try { audio(); } catch (e) {} }, { once: true });
@@ -283,10 +284,10 @@ function pay(o) {   // o que o motoboy precisa cobrar / levar
   return ["due", `Cobrar ${brl(o.total)} em dinheiro` + (o.change_for ? ` · cliente paga com ${brl(o.change_for)} · levar troco de ${brl(o.change_for - o.total)}` : " · sem troco")];
 }
 function card(o) {
-  const go = o.status === "out_for_delivery", [cls, txt] = pay(o), ph = esc(o.customer_phone), addr = `${esc(o.street)}, ${esc(o.house_number || "s/n")}${o.complement ? " - " + esc(o.complement) : ""}`;
+  const go = o.status === "out_for_delivery", ready = o.status === "preparing" && !!o.kitchen_ready, [cls, txt] = pay(o), ph = esc(o.customer_phone), addr = `${esc(o.street)}, ${esc(o.house_number || "s/n")}${o.complement ? " - " + esc(o.complement) : ""}`;
   const items = (o.order_items || []).map(i => `<li><span class="qty">${i.qty}×</span><span class="iname">${esc(i.name)}${i.addons?.length ? `<small>+ ${i.addons.map(a => esc(a.name)).join(", ")}</small>` : ""}</span></li>`).join("");
-  return `<article class="o ${go ? "go" : "wait"}">
-    <div class="o-top"><div class="o-title"><b class="o-id">#${o.id}</b><span class="tag">${go ? "Em entrega" : "Aguardando saída"}</span></div><span class="bairro">${esc(o.neighborhood)}</span></div>
+  return `<article class="o ${go ? "go" : "wait"}${ready ? " ready" : ""}">
+    <div class="o-top"><div class="o-title"><b class="o-id">#${o.id}</b><span class="tag">${go ? "Em entrega" : ready ? "Pronto para retirar" : "Aguardando saída"}</span></div><span class="bairro">${esc(o.neighborhood)}</span></div>
     <p class="addr">${addr}</p>
     <p class="client"><span class="ico" aria-hidden="true">👤</span><b>${esc(o.customer_name)}</b></p>
     <div class="pay ${cls}"><span class="pay-ico" aria-hidden="true">${cls === "ok" ? "✅" : "💵"}</span><div><small>${cls === "ok" ? "Pagamento" : "Cobrar na entrega"}</small><b>${txt}</b></div></div>
@@ -300,19 +301,31 @@ async function load() {
   try {
     const orders = await api("orders?select=*,order_items(*)&status=in.(preparing,out_for_delivery)&order=created_at.asc");
     const ids = new Set(orders.map(o => o.id));
-    if (known && [...ids].some(i => !known.has(i))) { chime(); notify("Nova entrega disponível", "Há um pedido novo na sua lista."); flash(); }   // pedido novo na lista
-    known = ids; $("#err").textContent = "";
-    const go = orders.filter(o => o.status === "out_for_delivery"), wait = orders.filter(o => o.status === "preparing");
+    const readyIds = new Set(orders.filter(o => o.status === "preparing" && o.kitchen_ready).map(o => o.id));
+    const freshReady = knownReady ? [...readyIds].filter(i => !knownReady.has(i)) : [];
+    const freshNew = known ? [...ids].filter(i => !known.has(i)) : [];
+    if (freshReady.length) {   // cozinha marcou "Feito": pedido pronto para o entregador retirar
+      const list = freshReady.map(i => `#${i}`).join(", ");
+      chime(); notify("Pedido pronto para entrega", `Pedido ${list} está pronto. Já pode sair para entrega.`); flash("🔔 Pedido pronto");
+      if (!document.hidden) toast(`Pedido ${list} pronto para entrega 🛵`);
+    } else if (freshNew.length) {   // pedido novo na lista
+      chime(); notify("Nova entrega disponível", "Há um pedido novo na sua lista."); flash();
+    }
+    known = ids; knownReady = readyIds; $("#err").textContent = "";
+    const go = orders.filter(o => o.status === "out_for_delivery");
+    const ready = orders.filter(o => o.status === "preparing" && o.kitchen_ready);
+    const wait = orders.filter(o => o.status === "preparing" && !o.kitchen_ready);
     $("#status").textContent = (orders.length ? `${orders.length} entrega${orders.length === 1 ? "" : "s"} ativa${orders.length === 1 ? "" : "s"}` : "Nenhuma entrega") + " · " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     $("#list").innerHTML = (go.length ? `<h2 class="sec-go"><span>Em entrega</span><i>${go.length}</i></h2>${go.map(card).join("")}` : "")
+      + (ready.length ? `<h2 class="sec-go"><span>Prontos para retirar</span><i>${ready.length}</i></h2>${ready.map(card).join("")}` : "")
       + (wait.length ? `<h2><span>Em preparo, aguardando saída</span><i>${wait.length}</i></h2>${wait.map(card).join("")}` : "")
       || `<p class="empty">Nenhuma entrega no momento.</p>`;
   } catch (e) { $("#err").textContent = e.message; $("#status").textContent = "Sem conexão"; }
 }
-function logout() { clearInterval(timer); session = null; known = null; localStorage.removeItem("courierSession"); $("#app").hidden = true; $("#login").hidden = false; $("#toast").className = ""; }
+function logout() { clearInterval(timer); session = null; known = null; knownReady = null; localStorage.removeItem("courierSession"); $("#app").hidden = true; $("#login").hidden = false; $("#toast").className = ""; }
 async function start() {
   $("#login").hidden = true; $("#app").hidden = false;
-  await load(); timer = setInterval(() => !document.hidden && load(), 6000);
+  await load(); timer = setInterval(load, 6000);
   try { await navigator.wakeLock?.request("screen"); } catch (e) {}   // mantém a tela acesa
 }
 $("#login").onsubmit = async e => {
