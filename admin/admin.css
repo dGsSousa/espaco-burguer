@@ -259,6 +259,7 @@ h2.grp::after{content:"";flex:1;height:1px;min-width:16px;background:linear-grad
 .o.s-awaiting_payment,.o.s-received{--st:var(--p)}
 .o.s-preparing{--st:var(--y)}
 .o.s-out_for_delivery{--st:var(--g)}
+.o.ready .o-status{background:var(--g-soft);color:#8df29f;border-color:#245c34}
 .o.late{border-color:rgba(255,107,107,.4);border-left-color:var(--r);box-shadow:0 0 0 1px rgba(255,107,107,.12),0 8px 22px rgba(0,0,0,.28)}
 .o-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .o-title{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
@@ -288,6 +289,8 @@ h2.grp::after{content:"";flex:1;height:1px;min-width:16px;background:linear-grad
 .btns button{min-height:48px}
 .btns .go{flex:1 1 140px;padding:0 14px;background:linear-gradient(180deg,var(--y-2),var(--y));color:var(--y-ink);font-weight:800;border-color:var(--y);box-shadow:0 6px 16px rgba(255,194,14,.2)}
 .btns .go:hover{background:linear-gradient(180deg,#ffe07a,var(--y-2));border-color:var(--y-2)}
+.btns .go.on{background:linear-gradient(180deg,#a7f7b4,var(--g));color:#08180c;border-color:var(--g);box-shadow:0 6px 16px rgba(79,227,106,.22)}
+.btns .go.on:hover{background:linear-gradient(180deg,#b9fbc4,#6fea84);border-color:#8df29f}
 .btns .print{flex:none;width:48px;padding:0;display:grid;place-items:center;font-size:17px}
 .btns .no{flex:none;padding:0 12px;color:#ffb3b3;border-color:#4a262c;background:#1c1115;font-size:13.5px}
 .btns .no:hover{background:#2a1418;border-color:#6b3038}
