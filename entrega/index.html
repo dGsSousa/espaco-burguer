@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0b0b10">
+<meta name="theme-color" content="#07111f">
 <meta name="description" content="App do entregador do Espaço Burguer: pedidos em entrega, rotas, pagamento e confirmação de entrega.">
 <title>Entregas · Espaço Burguer</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -15,10 +15,10 @@
    Espaço Burguer · App do entregador
    ========================================================================== */
 :root{
-  --bg:#0b0b10; --bg-2:#101017; --card:#16161f; --card-2:#1c1c28;
-  --line:#2a2a37; --line-2:#3a3a4c;
+  --bg:#07111f; --bg-2:#0b1a2d; --card:#0f2238; --card-2:#152c46;
+  --line:#1f3956; --line-2:#2e4e70;
   --y:#ffc20e; --y-2:#ffd24a; --g:#4fe36a; --r:#ff6b6b; --p:#b09cff;
-  --text:#f7f7fb; --text-2:#d9d9e6; --mut:#a8a8bb;
+  --text:#f6f9fd; --text-2:#d6e2f0; --mut:#9fb3c8;
   --r-sm:12px; --r-md:16px; --r-lg:22px; --tap:44px;
   --shadow-1:0 8px 24px rgba(0,0,0,.36);
   --shadow-2:0 24px 64px rgba(0,0,0,.62);
@@ -31,7 +31,7 @@ body{
   min-height:100dvh; color:var(--text);
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   font-size:16px; line-height:1.4; -webkit-font-smoothing:antialiased;
-  background:radial-gradient(900px 440px at 50% -8%,#20184a 0%,rgba(32,24,74,0) 62%),var(--bg);
+  background:radial-gradient(900px 440px at 50% -8%,#0f355f 0%,rgba(15,53,95,0) 62%),var(--bg);
   background-attachment:fixed;
   padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
   max-width:560px; margin:0 auto; -webkit-tap-highlight-color:transparent;
@@ -44,7 +44,7 @@ button{
   transition:background .15s ease,border-color .15s ease,transform .12s ease,filter .15s ease;
   touch-action:manipulation;
 }
-button:hover{background:var(--card-2);border-color:#50506a}
+button:hover{background:var(--card-2);border-color:#3b6189}
 button:active{transform:scale(.97)}
 button:disabled{opacity:.55;cursor:not-allowed;pointer-events:none}
 :focus-visible{outline:2px solid var(--y);outline-offset:2px}
@@ -54,11 +54,11 @@ img{max-width:100%}
 ::selection{background:var(--y);color:#000}
 input{
   width:100%; height:50px; padding:0 14px; border-radius:var(--r-sm);
-  border:1px solid var(--line-2); background:#111119; color:var(--text); font-size:16px;
+  border:1px solid var(--line-2); background:#0b1a2d; color:var(--text); font-size:16px;
   transition:border-color .15s ease,box-shadow .15s ease,background .15s ease;
 }
-input::placeholder{color:#808096}
-input:focus{outline:none;border-color:var(--y);background:#14141d;box-shadow:0 0 0 3px rgba(255,194,14,.17)}
+input::placeholder{color:#8399b1}
+input:focus{outline:none;border-color:var(--y);background:#0f2339;box-shadow:0 0 0 3px rgba(255,194,14,.17)}
 .cta{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
   min-height:52px; padding:0 18px; border:0; border-radius:14px;
@@ -90,7 +90,7 @@ header.top{
   position:sticky; top:max(8px,env(safe-area-inset-top)); z-index:30;
   display:flex; align-items:center; gap:10px;
   padding:10px 12px; margin-bottom:16px;
-  background:rgba(18,18,27,.92); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  background:rgba(11,26,45,.92); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
   border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow-1);
 }
 .brand-ic{
@@ -166,7 +166,7 @@ h2 i{
 .obs b{display:block;margin-bottom:3px;color:var(--y);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .items{
   list-style:none;display:flex;flex-direction:column;gap:9px;
-  padding:11px 12px;border-radius:14px;background:#101018;border:1px solid var(--line);
+  padding:11px 12px;border-radius:14px;background:#081727;border:1px solid var(--line);
 }
 .items li{display:flex;align-items:flex-start;gap:9px;min-width:0}
 .qty{
@@ -179,11 +179,11 @@ h2 i{
 .nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .nav a{
   display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 8px;
-  border:1px solid var(--line-2);border-radius:13px;background:#101018;
+  border:1px solid var(--line-2);border-radius:13px;background:#081727;
   color:var(--text-2);font-size:13.5px;font-weight:700;text-align:center;white-space:nowrap;
   transition:border-color .15s ease,color .15s ease,background .15s ease,transform .12s ease;
 }
-.nav a:hover{border-color:var(--y);color:var(--y);background:#15151f}
+.nav a:hover{border-color:var(--y);color:var(--y);background:#0e2137}
 .nav a:active{transform:scale(.98)}
 .act{
   width:100%;min-height:54px;padding:0 16px;border:0;border-radius:14px;

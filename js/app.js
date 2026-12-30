@@ -3,7 +3,7 @@ const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" 
 // Tudo que vem do banco/usuário entra escapado no HTML (proteção contra XSS)
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const safeUrl = u => { u = String(u || "").trim(); return /^(https?:\/\/|\/|img\/|icons\/)/i.test(u) ? u : ""; };
-const slideBg = (img, bg) => `background-color:#000;${bg ? `--bg:${esc(bg)};` : ""}${img ? `--img:url(${esc(img)});` : ""}background-image:linear-gradient(90deg,rgba(0,0,0,.85) 40%,transparent),${img ? `url(${esc(img)}),` : ""}${esc(bg || "#000")}`;
+const slideBg = (img, bg) => `${bg ? `--bg:${esc(bg)};` : ""}${img ? `--img:url('${esc(img)}');` : ""}`;
 
 /* ---------- Carrossel ---------- */
 let idx = 0, timer;

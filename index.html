@@ -48,16 +48,19 @@
 
   <div class="overlay" id="pmodal">
     <div class="panel pm" role="dialog" aria-modal="true" aria-label="Detalhes do produto" tabindex="-1">
-      <span class="grabber" aria-hidden="true"></span>
       <button class="icon-btn pm-close" id="pmClose" type="button" aria-label="Fechar detalhes do produto">✕</button>
       <div class="sheet-body" id="pmBody"></div>
       <div class="sheet-foot" id="pmFoot"></div>
     </div>
   </div>
 
+  <div class="overlay lb" id="pmLightbox" role="dialog" aria-modal="true" aria-label="Foto do produto ampliada">
+    <button class="icon-btn lb-close" id="pmLbClose" type="button" aria-label="Fechar foto ampliada">✕</button>
+    <img class="lb-img" id="pmLbImg" alt="">
+  </div>
+
   <div class="overlay" id="sheet">
     <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
-      <span class="grabber" aria-hidden="true"></span>
       <div class="sheet-progress" id="sheetProgress" aria-hidden="true" hidden><i></i><i></i><i></i></div>
       <div class="sheet-head">
         <button class="icon-btn" id="sheetBack" type="button" aria-label="Voltar" hidden>‹</button>
