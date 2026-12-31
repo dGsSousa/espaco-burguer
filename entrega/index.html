@@ -286,6 +286,7 @@ function pay(o) {   // o que o motoboy precisa cobrar / levar
 function card(o) {
   const go = o.status === "out_for_delivery", ready = o.status === "preparing" && !!o.kitchen_ready, [cls, txt] = pay(o), ph = esc(o.customer_phone), addr = `${esc(o.street)}, ${esc(o.house_number || "s/n")}${o.complement ? " - " + esc(o.complement) : ""}`;
   const items = (o.order_items || []).map(i => `<li><span class="qty">${i.qty}×</span><span class="iname">${esc(i.name)}${i.addons?.length ? `<small>+ ${i.addons.map(a => esc(a.name)).join(", ")}</small>` : ""}</span></li>`).join("");
+  const qs = go ? `?text=${encodeURIComponent(`Olá, ${o.customer_name.split(/\s+/)[0] || o.customer_name}! Seu pedido #${o.id} no Espaço Burguer saiu para entrega. Já está a caminho! 🛵`)}` : "";
   return `<article class="o ${go ? "go" : "wait"}${ready ? " ready" : ""}">
     <div class="o-top"><div class="o-title"><b class="o-id">#${o.id}</b><span class="tag">${go ? "Em entrega" : ready ? "Pronto para retirar" : "Aguardando saída"}</span></div><span class="bairro">${esc(o.neighborhood)}</span></div>
     <p class="addr">${addr}</p>
@@ -294,7 +295,7 @@ function card(o) {
     ${o.note ? `<p class="obs"><b>Observação para o entregador</b>${esc(o.note)}</p>` : ""}
     <ul class="items">${items}</ul>
     <div class="nav"><a href="${gmaps(o)}" target="_blank" rel="noopener">📍 Google Maps</a><a href="${waze(o)}" target="_blank" rel="noopener">🧭 Waze</a>
-      <a href="tel:${ph}">📞 Ligar</a><a href="https://wa.me/55${ph}" target="_blank" rel="noopener">💬 WhatsApp</a></div>
+      <a href="tel:${ph}">📞 Ligar</a><a href="https://wa.me/55${ph}${qs}" target="_blank" rel="noopener">💬 WhatsApp</a></div>
     <button class="act" type="button" data-id="${o.id}" data-to="${go ? "delivered" : "out_for_delivery"}">${go ? "Entregue ✔" : "Saí para entrega"}</button></article>`;
 }
 async function load() {

@@ -34,6 +34,24 @@ const Orders = {
     if (!wait.length) return;
     if (now - (this.remindAt || 0) > 60000) { this.remindAt = now; Sound.play("remind"); toast(`⏰ Pedido #${wait[0].id} esperando há mais de 4 min`, true); }
   },
+  // Aviso de status pelo WhatsApp do próprio aparelho da equipe (não precisa de número/API da empresa)
+  waMsg(o) {
+    const name = o.customer_name.split(/\s+/)[0] || o.customer_name;
+    const msgs = {
+      awaiting_payment: `Olá, ${name}! Seu pedido #${o.id} no Espaço Burguer foi registrado e está aguardando a confirmação do pagamento via Pix.`,
+      received: `Olá, ${name}! Recebemos seu pedido #${o.id} no Espaço Burguer e já vamos iniciar o preparo. 🍔`,
+      preparing: o.kitchen_ready
+        ? `Olá, ${name}! Seu pedido #${o.id} no Espaço Burguer está pronto e aguardando o entregador. Já já sai para entrega! 🛵`
+        : `Olá, ${name}! Seu pedido #${o.id} no Espaço Burguer está sendo preparado. 👨‍🍳`,
+      out_for_delivery: `Olá, ${name}! Seu pedido #${o.id} no Espaço Burguer saiu para entrega. Já está a caminho! 🛵`,
+      delivered: `Olá, ${name}! Seu pedido #${o.id} no Espaço Burguer foi entregue. Bom apetite! 🍔`,
+      cancelled: `Olá, ${name}! Seu pedido #${o.id} no Espaço Burguer foi cancelado. Se precisar de ajuda, é só responder esta mensagem.`
+    };
+    return msgs[o.status] || `Olá, ${name}! Aqui é do Espaço Burguer, sobre o seu pedido #${o.id}.`;
+  },
+  waUrl(o) {
+    return `https://wa.me/55${String(o.customer_phone || "").replace(/\D/g, "")}?text=${encodeURIComponent(this.waMsg(o))}`;
+  },
   card(o) {
     const mins = Math.max(0, Math.round((Date.now() - new Date(o.created_at)) / 60000)), nx = this.NEXT[o.status];
     const ready = o.status === "preparing" && !!o.kitchen_ready;
@@ -52,7 +70,7 @@ const Orders = {
       </div>
       <div class="o-client">
         <span class="o-line"><span class="o-ico" aria-hidden="true">👤</span><b>${esc(o.customer_name)}</b></span>
-        <a class="o-wa" href="https://wa.me/55${esc(o.customer_phone)}" target="_blank" rel="noopener" aria-label="Abrir WhatsApp de ${esc(o.customer_name)}">WhatsApp</a>
+        <a class="o-wa" href="${esc(this.waUrl(o))}" target="_blank" rel="noopener" aria-label="Avisar ${esc(o.customer_name)} pelo WhatsApp sobre o pedido #${o.id}" title="Abrir WhatsApp com o aviso de status do pedido"><span aria-hidden="true">📲</span> Avisar</a>
       </div>
       <p class="o-addr"><span class="o-ico" aria-hidden="true">📍</span><span>${esc(o.street)}, ${esc(o.house_number || "s/n")}${o.complement ? " - " + esc(o.complement) : ""} · ${esc(o.neighborhood)}${maps ? ` · ${maps}` : ""}</span></p>
       <ul class="o-items">${items}</ul>

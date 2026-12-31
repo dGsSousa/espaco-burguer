@@ -138,7 +138,8 @@ function showCheckout() {
     <small class="hint" id="couponMsg"></small></section>
     <section class="grp"><h3>🛵 Observação para o entregador</h3>
     <label>Algum detalhe para a entrega? (opcional)<textarea id="f-note" maxlength="300" rows="2" placeholder="Ex.: tocar o interfone, portão azul, deixar na portaria…"></textarea></label>
-    <small class="hint">Para alterações nos produtos (ex.: sem cebola), use a observação ao adicionar o item.</small></section>`;
+    <small class="hint">Para alterações nos produtos (ex.: sem cebola), use a observação ao adicionar o item.</small></section>
+    <p class="legal">Ao confirmar o pedido, você concorda com o <a href="privacidade.html" target="_blank" rel="noopener">Aviso de Privacidade</a>. Seus dados são usados para preparar e entregar o pedido e são anonimizados após 30 dias.</p>`;
   Object.entries(FIELDS).forEach(([id, k]) => ($("#" + id).value = order[k] || ""));
   if (order.pay) sBody.querySelector(`[name=pay][value=${order.pay}]`).checked = true;
   $("#f-remember").checked = order.remember;
